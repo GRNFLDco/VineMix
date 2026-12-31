@@ -15,3 +15,17 @@ Hardware, installed upgrade and listening checks need separate evidence.
 
 Results for a release are added here once its published downloads have been
 checked.
+
+For 0.7.0, all 629 qualifying Rust tests passed on the release commit `268031e`,
+with 22 expected ignores across 32 suites. The lint gate, the parity comparisons
+and the 0.5 update-record cross-check passed too, and so did the
+[Windows checks on GitHub](https://github.com/GRNFLDco/VineMix/actions/runs/52909904619).
+The released Setup passed all 199 installer checks. It also upgraded a published
+0.6.3 Setup installation in an isolated folder: all 25 installed files matched
+the build and the upgraded app passed its smoke check.
+
+After publication on 31 December 2026, all five GitHub downloads matched the
+staged files by SHA-256. The 0.7.0 update code found the release and verified its
+signature when given version 0.6.3, and reported 0.7.0 as up to date. A complete
+update from inside an installed 0.7.0 needs a later release, so it has not been
+run. See [ISSUE-007](docs/KNOWN_ISSUES.md#issue-007).
