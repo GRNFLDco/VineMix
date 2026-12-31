@@ -499,7 +499,8 @@ mod tests {
         let root = std::env::temp_dir().join(format!("vinemix-update-files-inherit-{}", std::process::id()));
         let _ = std::fs::remove_dir(&root);
         let sid = vinemix_platform::current_user_sid().unwrap();
-        let sddl = wide(&format!("O:{sid}D:P(A;OICIIO;FA;;;{sid})"));
+        // 0x110000 is DELETE and SYNCHRONIZE, so the test can remove the folder.
+        let sddl = wide(&format!("O:{sid}D:P(A;OICIIO;FA;;;{sid})(A;;0x110000;;;{sid})"));
         let mut raw = PSECURITY_DESCRIPTOR::default();
         // SAFETY: valid SDDL string; `PrivateDescriptor` frees the result.
         unsafe { ConvertStringSecurityDescriptorToSecurityDescriptorW(PCWSTR(sddl.as_ptr()), SDDL_REVISION_1, &mut raw, None) }.unwrap();
@@ -509,7 +510,7 @@ mod tests {
         // SAFETY: valid path and security attributes.
         unsafe { CreateDirectoryW(PCWSTR(name.as_ptr()), Some(&attributes)) }.unwrap();
         let error = require_private(&root).unwrap_err();
-        let _ = std::fs::remove_dir(&root);
+        std::fs::remove_dir(&root).unwrap();
         assert!(error.contains("not writable by its owner"), "{error}");
     }
 
