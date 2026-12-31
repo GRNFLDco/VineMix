@@ -1,0 +1,6 @@
+Crate: profiling
+Manifest-License: MIT OR Apache-2.0
+Used-Under: Apache-2.0
+Text: Apache-2.0.txt
+Basis: The published manifest offers Apache-2.0 and the upstream repository supplies its text.
+Review: 2026-11-18. Checked the upstream revision identified by the published crate. https://github.com/aclysma/profiling/blob/8271551172eb6fa4cba47369aedd93790c623df9/LICENSE-APACHE

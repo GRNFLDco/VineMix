@@ -1,0 +1,51 @@
+/.tools
+build/
+artifacts/
+downloads/
+**/bin/
+**/obj/
+**/*_wpftmp.csproj
+.vs/
+*.user
+*.log
+*.dmp
+*.exe
+*.dll
+*.pdb
+*.zip
+*.7z
+*.bak
+settings.json
+settings.json.*
+
+# Local configuration, credentials and editor state.
+.env
+.env.*
+!.env.example
+*.pfx
+*.p12
+*.pem
+*.key
+.idea/
+
+# Historical generated renders stay local; publish curated docs/images instead.
+docs/design/*/
+docs/design/*.png
+docs/review-images/
+
+/target/
+__pycache__/
+
+# Reference C sources for the test-only parity oracle (vinemix-oracle); the
+# archives and hashes are listed in scripts/fetch-reference-sources.ps1. Not
+# needed to build VineMix.
+/third_party/
+
+# Local editor instructions, assistant settings and maintainer notebooks.
+/AGENTS.md
+/AGENTS.override.md
+/CLAUDE.md
+/CLAUDE.local.md
+/.claude/
+/.codex/
+/docs/ideas/

@@ -1,0 +1,35 @@
+name: Bug report
+description: Report a reproducible problem with VineMix.
+body:
+  - type: textarea
+    id: version
+    attributes:
+      label: VineMix version and build
+      description: In Settings → About VineMix, use Copy version info and paste it here.
+      placeholder: Paste the full version information, including release and source revision.
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Windows version and package
+      placeholder: Windows 11 build…, Setup or standalone EXE
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps and result
+      description: Include numbered steps, what you expected, what happened, and whether audio stopped. Say which output was affected.
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Timing and context
+      description: Note frequency, approximate time/timezone, recent update, device reconnect, sleep/restart, and any workaround.
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Relevant diagnostics or screenshots
+      description: Review before sharing. Remove personal device identifiers, app names, executable/account paths and private workspace data. Only relevant log lines or a cropped screenshot are needed initially.

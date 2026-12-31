@@ -1,0 +1,10 @@
+* text=auto eol=lf
+*.sh text eol=lf
+*.yml text eol=lf
+*.png binary
+*.ttf binary
+# Preserve upstream notices verbatim, including their original whitespace.
+licenses/** -text -whitespace
+# Preserve the embedded upstream notice and approved artwork bytes as published.
+crates/vinemix-ui/assets/fonts/IBM-Plex-LICENSE.txt -text -whitespace
+crates/vinemix-ui/assets/branding/wordmark.svg -text -whitespace

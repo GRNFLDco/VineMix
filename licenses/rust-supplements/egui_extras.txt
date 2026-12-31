@@ -1,0 +1,6 @@
+Crate: egui_extras
+Manifest-License: MIT OR Apache-2.0
+Used-Under: Apache-2.0
+Text: Apache-2.0.txt
+Basis: The published manifest offers Apache-2.0 and the upstream repository supplies its text.
+Review: 2026-11-18. Checked the upstream revision identified by the published crate. https://github.com/emilk/egui/blob/9d317be94fc96df23bd5d9316f357efa2d3631d8/LICENSE-APACHE

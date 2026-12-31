@@ -1,0 +1,126 @@
+name: Windows build and offline verification
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # The Rust application: pinned toolchain and target, lint gate, every test
+  # suite against its expected counts, the C/C++ parity oracle and the update
+  # record cross-check with the 0.5 serializer (scripts/verify-rust.ps1), then
+  # the .NET release-signing core and the 0.5 update worker it stays
+  # compatible with.
+  # Nothing may be skipped here: missing reference sources fail the build and
+  # an unaccounted ignored test fails the run.
+  rust:
+    name: Rust application (build, lint, tests, parity)
+    runs-on: windows-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Cache pinned local tools
+        id: tools
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            .tools/dotnet
+            .tools/llvm-mingw-20261006-ucrt-x86_64
+          key: windows-tools-${{ hashFiles('scripts/bootstrap-tools.ps1') }}
+      - name: Prepare pinned local tools
+        run: ./scripts/bootstrap-tools.ps1
+      - name: Install the pinned Rust toolchain
+        # The release and the build target come from the repository's own pins.
+        # The host is set to the build target so build scripts link with the
+        # pinned LLVM-MinGW, as they do on the maintainer's machine.
+        run: |
+          $channel = [regex]::Match((Get-Content rust-toolchain.toml -Raw), '(?m)^\s*channel\s*=\s*"([^"]+)"').Groups[1].Value
+          $target = (Get-Content tools/rust-pins.json -Raw | ConvertFrom-Json).target
+          if (-not $channel -or -not $target) { throw 'The Rust pins could not be read.' }
+          rustup set default-host $target
+          if ($LASTEXITCODE) { throw 'The Rust host could not be selected.' }
+          rustup toolchain install $channel --profile minimal --component clippy --component rustfmt --target $target --no-self-update
+          if ($LASTEXITCODE) { throw 'The pinned Rust toolchain could not be installed.' }
+          rustup show
+      - name: Cache locked crates
+        id: crates
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+          key: cargo-registry-${{ hashFiles('Cargo.lock') }}
+      - name: Fetch locked crates
+        run: |
+          cargo fetch --locked
+          if ($LASTEXITCODE) { throw 'The locked crates could not be fetched.' }
+      - name: Provide parity reference sources
+        run: ./scripts/fetch-reference-sources.ps1
+      - name: Verify the Rust application
+        run: ./scripts/verify-rust.ps1 -ResultDirectory "$env:RUNNER_TEMP/vinemix-rust-verification"
+      - name: Verify the update signing core and release preparation
+        run: |
+          New-Item -ItemType Directory -Force -Path "$PWD/artifacts/ci-verification" | Out-Null
+          & ./.tools/dotnet/dotnet.exe run --project dotnet/VineMix.UpdateCore.Tests -c Release -- --report "$PWD/artifacts/ci-verification/update-core.json"
+          if ($LASTEXITCODE) { throw 'Update-core verification failed.' }
+          & ./.tools/dotnet/dotnet.exe run --project dotnet/VineMix.UpdateWorkerTests -c Release
+          if ($LASTEXITCODE) { throw 'Update-worker verification failed.' }
+          ./scripts/test-update-release-tools.ps1 -EvidencePath "$PWD/artifacts/ci-verification/release-tools.json"
+      - name: Verify the local activation planning and recovery logic
+        # Synthetic files only. The activation tests that need an Explorer shell
+        # or watch a live process stay local, where both exist.
+        run: |
+          foreach ($name in 'package', 'ui') {
+            & "./scripts/test-local-$name-activation.ps1" -ResultDirectory "$env:RUNNER_TEMP/vinemix-$name-activation"
+            if ($LASTEXITCODE) { throw "The local $name activation tests failed." }
+          }
+      - name: Build and smoke-test the installed and standalone Rust packages
+        run: ./scripts/build-rust-release.ps1 -SkipInstaller -StageDirectory "$env:RUNNER_TEMP/vinemix-rust-package"
+      - name: Save pinned local tools
+        if: steps.tools.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            .tools/dotnet
+            .tools/llvm-mingw-20261006-ucrt-x86_64
+          key: windows-tools-${{ hashFiles('scripts/bootstrap-tools.ps1') }}
+      - name: Save locked crates
+        if: steps.crates.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+          key: cargo-registry-${{ hashFiles('Cargo.lock') }}
+      - name: Retain Rust verification reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: rust-verification
+          path: |
+            ${{ runner.temp }}/vinemix-rust-verification/results.json
+            ${{ runner.temp }}/vinemix-rust-verification/lint-stderr.txt
+            ${{ runner.temp }}/vinemix-rust-verification/build-tests.txt
+            ${{ runner.temp }}/vinemix-rust-verification/suites/*.txt
+            ${{ runner.temp }}/vinemix-rust-verification/interop/*.txt
+            ${{ runner.temp }}/vinemix-rust-verification/tools/*.txt
+            ${{ runner.temp }}/vinemix-package-activation/results.json
+            ${{ runner.temp }}/vinemix-ui-activation/results.json
+            artifacts/ci-verification/*.json
+          if-no-files-found: ignore
+          retention-days: 14

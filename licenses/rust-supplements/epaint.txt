@@ -1,0 +1,6 @@
+Crate: epaint
+Manifest-License: MIT OR Apache-2.0
+Used-Under: Apache-2.0
+Text: Apache-2.0.txt
+Basis: The published manifest offers Apache-2.0 and the upstream repository supplies its text.
+Review: 2026-11-18. Compared the published source files to the upstream 0.37.0 tag. https://github.com/emilk/egui/blob/841a328ba2dd8f6996beb7189ebb7fc00e668a2a/LICENSE-APACHE

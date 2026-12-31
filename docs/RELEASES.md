@@ -1,0 +1,29 @@
+# VineMix releases
+
+Download the Windows Setup or standalone EXE from the
+[latest release](https://github.com/GRNFLDco/VineMix/releases/latest).
+Installed copies from 0.7.0 on update from **Settings → Check for updates**, or
+download updates automatically when **Settings → Automatically download updates**
+is on.
+
+| Version | Notes | Highlights |
+| --- | --- | --- |
+| **0.7.0** | [Release notes](releases/0.7.0.md) | A new project page, where updates now come from. |
+| **0.6.3** | [Release notes](releases/0.6.3.md) | Direct listening outputs kept out of screen shares, a light mode, automatic update downloads, RNNoise as the only denoiser and audio, update and interface fixes. |
+| **0.6.2** | [Release notes](releases/0.6.2.md) | Standalone updates replace a launcher marked Read-only. |
+| **0.6.1** | [Release notes](releases/0.6.1.md) | Device visibility filters inside Settings and an unobstructed minimap. |
+| **0.6.0** | [Release notes](releases/0.6.0.md) | The desktop, audio engine and standalone launcher move to Rust. |
+
+Downloads for versions before 0.7.0 are retired, and their notes are kept here
+for reference. To move from one of them, follow
+[upgrading from 0.6.3 or earlier](INSTALLATION_AND_UPDATES.md#upgrading-from-063-or-earlier).
+
+Each release includes `SHA256SUMS.txt` and signed
+`VineMix-<version>-Updates.json`, which binds the executable versions, names,
+lengths and hashes. The project update signature is separate from Windows
+Authenticode signing. Known issues and unperformed hardware checks are listed
+with the affected version.
+
+The original code is [MIT licensed](../LICENSE). Fonts, libraries, runtimes and
+optional audio drivers retain their own notices and terms. Each release's
+source ZIP is the exact tagged source.
