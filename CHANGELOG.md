@@ -3,7 +3,7 @@
 ## 0.7.1
 
 - The programs are smaller. They no longer carry a table of internal function names that nothing uses.
-- Every VineMix program now names GRNFLDco as its company in Windows file properties, as Setup already did.
+- Every VineMix program, Setup included, now names GRNFLD as its company in Windows file properties. The copyright notice and credits use the same name.
 - See the [0.7.1 release notes](docs/releases/0.7.1.md).
 
 ## 0.7.0

@@ -1,7 +1,7 @@
 # Third-party notices
 
 VineMix's original source is released under the MIT license in the root
-[LICENSE](LICENSE), copyright (c) 2026 GRNFLDco.
+[LICENSE](LICENSE), copyright (c) 2026 GRNFLD.
 Third-party components retain the licenses and copyright notices below; the
 root license does not replace them. Preserve this file and the complete
 [`licenses/`](licenses/) directory when sharing the application. Release

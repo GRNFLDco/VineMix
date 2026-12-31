@@ -44,7 +44,7 @@ The expected result is that neither package is flagged.
 - It ended in a 1.7 MB symbol table that nothing reads. The release profile stripped only debug information.
 - It named VineMix as its company, while Setup named GRNFLDco.
 
-**Changed for 0.7.1.** The last two are gone, and `scripts/build-rust-release.ps1` refuses an executable that has either. This removes needless differences. It is not shown to change the verdict.
+**Changed for 0.7.1.** The symbol table is gone and every program now names GRNFLD, and `scripts/build-rust-release.ps1` refuses an executable with a symbol table or another company name. This removes needless differences. It is not shown to change the verdict.
 
 **Still open.** The file has not been reported to Microsoft, which needs the maintainer's account. The 0.7.1 packages have not been scanned on VirusTotal. The packages are unsigned, as in [ISSUE-065](#issue-065).
 

@@ -47,7 +47,7 @@ fn checks(mixer: &MixerState) -> bool {
         && graph.nodes.iter().filter(|n| n.kind == "denoiser").count() == 1
         && unassigned("microphone")
         && unassigned("output")
-        && crate::ui::about::notice_text("LICENSE").is_some_and(|t| t.contains("Copyright (c) 2026 GRNFLDco (VineMix, https://vinemix.app)"))
+        && crate::ui::about::notice_text("LICENSE").is_some_and(|t| t.contains("Copyright (c) 2026 GRNFLD (VineMix, https://vinemix.app)"))
         && crate::ui::about::notice_text("ATTRIBUTION.md").is_some_and(|t| t.contains("not additional MIT license conditions"))
 }
 

@@ -18,13 +18,13 @@ third-party material. Preserve upstream copyright and licence headers if
 vendoring dependency source in future.
 
 VineMix's original code and documentation are released under the MIT licence,
-copyright (c) 2026 GRNFLDco. It permits reuse, modification and redistribution,
+copyright (c) 2026 GRNFLD. It permits reuse, modification and redistribution,
 including commercial distribution, subject to its terms. Keep its copyright
 and permission notice in copies or substantial portions of that material.
 Third-party components retain their own terms and notices alongside it.
 
 The copyright notice was expanded on 28 October 2026 to identify VineMix and
-`https://vinemix.app` alongside GRNFLDco. Preserve the complete notice supplied
+`https://vinemix.app` alongside GRNFLD. Preserve the complete notice supplied
 with the source you use. [Crediting VineMix](../ATTRIBUTION.md) explains the MIT
 requirement and requests a short acknowledgement in modified programs. The
 requested interface placement is not an additional licence condition. Earlier

@@ -61,7 +61,7 @@ function Assert-PublicExecutable([string]$Path) {
     # Setup and every program in it name the same publisher, and none carries
     # the linker's symbol table (ISSUE-074).
     $company = ([string][Diagnostics.FileVersionInfo]::GetVersionInfo($Path).CompanyName).TrimEnd([char[]]@(' ', [char]0))
-    if ($company -cne 'GRNFLDco') { throw "Unexpected company name '$company' in $Path" }
+    if ($company -cne 'GRNFLD') { throw "Unexpected company name '$company' in $Path" }
     $stream = [IO.File]::OpenRead($Path)
     $reader = New-Object IO.BinaryReader($stream)
     try {
@@ -347,7 +347,7 @@ $receipt = [ordered]@{
     verified = @(
         'Source tree identical before and after the build',
         'Version resources of every executable match release.json',
-        'Every executable names GRNFLDco as its company and carries no symbol table',
+        'Every executable names GRNFLD as its company and carries no symbol table',
         'Installed and standalone desktop executables report this revision, snapshot digest and build time',
         'Final packages and uncompressed payload checked for private build paths',
         'Third-party notices match the locked dependencies'

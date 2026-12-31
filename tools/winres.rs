@@ -89,7 +89,7 @@ mod winres {
             rc += &format!("1 24 \"{}\"\n", resource_path(&path));
         }
         rc += &format!(
-            "1 VERSIONINFO\nFILEVERSION {comma}\nPRODUCTVERSION {comma}\nFILEFLAGSMASK 0x3f\nFILEFLAGS {flags}\nFILEOS 0x40004\nFILETYPE 0x1\nFILESUBTYPE 0x0\nBEGIN\n BLOCK \"StringFileInfo\"\n BEGIN\n  BLOCK \"040904b0\"\n  BEGIN\n   VALUE \"CompanyName\", \"GRNFLDco\\0\"\n   VALUE \"FileDescription\", \"{}\\0\"\n   VALUE \"FileVersion\", \"{numeric}\\0\"\n   VALUE \"InternalName\", \"{}\\0\"\n   VALUE \"LegalCopyright\", \"Copyright (c) 2026 GRNFLDco\\0\"\n   VALUE \"OriginalFilename\", \"{}\\0\"\n   VALUE \"ProductName\", \"VineMix\\0\"\n   VALUE \"ProductVersion\", \"{}\\0\"\n  END\n END\n BLOCK \"VarFileInfo\"\n BEGIN\n  VALUE \"Translation\", 0x409, 1200\n END\nEND\n",
+            "1 VERSIONINFO\nFILEVERSION {comma}\nPRODUCTVERSION {comma}\nFILEFLAGSMASK 0x3f\nFILEFLAGS {flags}\nFILEOS 0x40004\nFILETYPE 0x1\nFILESUBTYPE 0x0\nBEGIN\n BLOCK \"StringFileInfo\"\n BEGIN\n  BLOCK \"040904b0\"\n  BEGIN\n   VALUE \"CompanyName\", \"GRNFLD\\0\"\n   VALUE \"FileDescription\", \"{}\\0\"\n   VALUE \"FileVersion\", \"{numeric}\\0\"\n   VALUE \"InternalName\", \"{}\\0\"\n   VALUE \"LegalCopyright\", \"Copyright (c) 2026 GRNFLD\\0\"\n   VALUE \"OriginalFilename\", \"{}\\0\"\n   VALUE \"ProductName\", \"VineMix\\0\"\n   VALUE \"ProductVersion\", \"{}\\0\"\n  END\n END\n BLOCK \"VarFileInfo\"\n BEGIN\n  VALUE \"Translation\", 0x409, 1200\n END\nEND\n",
             escape(description),
             escape(internal_name),
             escape(original_filename),

@@ -33,7 +33,7 @@
 AppId={code:ApplicationId}
 AppName=VineMix
 AppVersion={#DisplayVersion}
-AppPublisher=GRNFLDco
+AppPublisher=GRNFLD
 AppComments=Local Windows audio mixing with a node workspace
 DefaultDirName={localappdata}\Programs\VineMix
 UsePreviousAppDir=yes
@@ -65,7 +65,7 @@ VersionInfoProductName=VineMix
 VersionInfoProductVersion={#NumericVersion}
 VersionInfoProductTextVersion={#AppVersion}
 VersionInfoVersion={#NumericVersion}
-VersionInfoCopyright=Copyright (c) 2026 GRNFLDco
+VersionInfoCopyright=Copyright (c) 2026 GRNFLD
 
 [Tasks]
 Name: desktopicon; Description: "Create a desktop shortcut"; GroupDescription: "Shortcuts:"; Flags: unchecked; Check: NotTestMode

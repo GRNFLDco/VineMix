@@ -202,7 +202,7 @@ pub fn show_about(ui: &mut Ui, area: Rect, state: &mut AboutState, wordmark: &mu
             let top = ui.cursor().top();
             ui.painter().hline(ui.max_rect().x_range(), top + 0.5, Stroke::new(1.0, theme::border()));
             ui.add_space(1.0 + space::M);
-            dialog::text(ui, "By GRNFLDco · MIT license", caption, Weight::Regular, theme::muted(), None);
+            dialog::text(ui, "By GRNFLD · MIT license", caption, Weight::Regular, theme::muted(), None);
             ui.add_space(space::XS);
             dialog::inline_row(ui, |ui| {
                 if dialog::link(ui, "Website", font_size::BODY).tip(super::app::WEBSITE).clicked() {

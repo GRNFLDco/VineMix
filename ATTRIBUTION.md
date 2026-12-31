@@ -16,7 +16,7 @@ copyright and permission notice from the version you used. For the current
 source, the copyright notice identifies both the maintainer and the project:
 
 ```text
-Copyright (c) 2026 GRNFLDco (VineMix, https://vinemix.app)
+Copyright (c) 2026 GRNFLD (VineMix, https://vinemix.app)
 ```
 
 Include the complete [LICENSE](LICENSE), including its warranty disclaimer,
@@ -31,7 +31,7 @@ Please include a readable acknowledgement in your program's About, Credits or
 Licenses screen, with a link to the original website or repository. One short
 line is enough:
 
-> Based on VineMix by GRNFLDco — https://vinemix.app
+> Based on VineMix by GRNFLD — https://vinemix.app
 
 Alternatively, link **VineMix** to
 [the original repository](https://github.com/GRNFLDco/VineMix). For software

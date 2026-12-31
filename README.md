@@ -110,6 +110,6 @@ cargo build --locked --target $rust.target
 The .NET projects in `dotnet/` sign releases and check that 0.5 installations can update. The parity tests compile the retired 0.5 C++ graph processor kept in `crates/vinemix-oracle/reference/`.
 
 VineMix is [MIT licensed](LICENSE). Forks are welcome; preserve its license
-notice and third-party notices. Please also credit **“Based on VineMix by GRNFLDco”**
+notice and third-party notices. Please also credit **“Based on VineMix by GRNFLD”**
 in your app, with a link to [vinemix.app](https://vinemix.app).
 [Attribution guidance](ATTRIBUTION.md) explains the required notices and requested acknowledgement.
