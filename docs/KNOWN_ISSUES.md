@@ -1,12 +1,12 @@
 # VineMix known issues
 
-Reviewed 31 December 2026 for 0.7.0, which keeps the audio code of 0.6.3. The desktop, audio engine and Setup helper use Rust. The pre-0.6 C#/WPF and C++ records describe earlier releases, parity tests and upgrades from those versions. [Release history](../CHANGELOG.md) · [Rust architecture](RUST_BUILD.md) · [Release qualification](../TESTING.md)
+Reviewed 31 December 2026 for 0.7.1, which keeps the audio code of 0.6.3. The desktop, audio engine and Setup helper use Rust. The pre-0.6 C#/WPF and C++ records describe earlier releases, parity tests and upgrades from those versions. [Release history](../CHANGELOG.md) · [Rust architecture](RUST_BUILD.md) · [Release qualification](../TESTING.md)
 
 ## What still needs attention
 
 | Area | Current evidence | Next check |
 | --- | --- | --- |
-| Standalone detection [ISSUE-074](#issue-074) | Microsoft's engine on VirusTotal flagged the published 0.7.0 standalone EXE. Defender on one computer did not. | Report the file to Microsoft; scan the next published packages. |
+| Standalone detection [ISSUE-074](#issue-074) | Microsoft's engine on VirusTotal flagged the published standalone EXE of 0.7.0 and 0.7.1. Defender on one computer flagged neither. | Report the 0.7.1 file to Microsoft. |
 | Sign-in entry [ISSUE-065](#issue-065) | Defender quarantined the 0.6.0 desktop for its startup behaviour. 0.6.3 no longer rewrites its sign-in entry or names Explorer as its parent. | Sign the packages; read Microsoft's verdict on the submitted file. |
 | Screen sharing [ISSUE-063](#issue-063) | Whole-system capture reproduced a second copy. **Direct** on a Listening output (0.6.3) suppressed that path on one device and removed the double in one Discord whole-screen share. | Check a source routed through the virtual input, and a recorder. |
 | Automatic updates [ISSUE-007](#issue-007) | Discovery, signature checks and Setup upgrades are tested separately. The whole update has not been run from inside an installed app. | Update an installed 0.7.0 to the next release from Settings, first on a separate Windows installation. |
@@ -25,28 +25,28 @@ Use stable issue IDs when adding evidence. A version beside a fix identifies the
 
 <a id="issue-074"></a>
 
-### ISSUE-074 · Microsoft's engine on VirusTotal flagged the 0.7.0 standalone EXE
+### ISSUE-074 · Microsoft's engine on VirusTotal flagged the standalone EXE
 
-**Seen on VirusTotal · 31 December 2026. Cause unknown; judged a false positive.** The two published 0.7.0 packages were scanned after their hashes were checked against `SHA256SUMS.txt`.
+**Seen on VirusTotal · 31 December 2026. Cause unknown; judged a false positive.** The published packages were scanned after their hashes were checked against `SHA256SUMS.txt`.
 
-| File | Flagged | Engine and name |
-| --- | --- | --- |
-| Standalone | 1 of 70 | Microsoft, `Trojan:Win32/Wacatac.B!ml` |
-| Setup | 1 of 69 | SecureAge, no name given. Microsoft reported nothing. |
+| File | 0.7.0 | 0.7.1 | Engine and name |
+| --- | --- | --- | --- |
+| Standalone | 1 of 70 | 1 of 67 | Microsoft, `Trojan:Win32/Wacatac.B!ml` |
+| Setup | 1 of 69 | 1 of 55 | SecureAge, no name given. Microsoft reported nothing. |
 
-`!ml` marks a verdict from a statistical model, so the record names no rule. Defender on the maintainer's computer, with current definitions, found nothing in either package, the unpacked runtime or the driver archives.
+`!ml` marks a verdict from a statistical model, so the record names no rule. Defender on the maintainer's computer, with current definitions, found nothing in either version's packages or programs, or in the driver archives.
 
 The expected result is that neither package is flagged.
 
-**What the files contained.** No section was both writable and executable, and nothing was packed or encrypted apart from Setup's own compressed data. Three traits of the standalone EXE could look unusual. Which of them, if any, tipped the verdict is not known:
+**What the files contained.** No section was both writable and executable, and nothing was packed or encrypted apart from Setup's own compressed data. Three traits of the 0.7.0 standalone EXE could look unusual:
 
 - It holds the audio engine and extracts it on first start. That is how a single-file VineMix works, so it stays.
 - It ended in a 1.7 MB symbol table that nothing reads. The release profile stripped only debug information.
 - It named VineMix as its company, while Setup named GRNFLDco.
 
-**Changed for 0.7.1.** The symbol table is gone and every program now names GRNFLD, and `scripts/build-rust-release.ps1` refuses an executable with a symbol table or another company name. This removes needless differences. It is not shown to change the verdict.
+**Changed for 0.7.1.** The symbol table is gone and every program now names GRNFLD, and `scripts/build-rust-release.ps1` refuses an executable with a symbol table or another company name. The 0.7.1 standalone EXE received the same verdict, so these two differences were not the cause on their own. Holding the engine, being unsigned and being a new, rarely seen file remain possible. None has been tested.
 
-**Still open.** The file has not been reported to Microsoft, which needs the maintainer's account. The 0.7.1 packages have not been scanned on VirusTotal. The packages are unsigned, as in [ISSUE-065](#issue-065).
+**Still open.** Neither file has been reported to Microsoft, which needs the maintainer's account. The packages are unsigned, as in [ISSUE-065](#issue-065).
 
 <a id="issue-073"></a>
 
