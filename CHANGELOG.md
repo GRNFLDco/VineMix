@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.1
+
+- The programs are smaller. They no longer carry a table of internal function names that nothing uses.
+- Every VineMix program now names GRNFLDco as its company in Windows file properties, as Setup already did.
+- See the [0.7.1 release notes](docs/releases/0.7.1.md).
+
 ## 0.7.0
 
 - VineMix has a new project page, and updates now come from there. 0.6.3 and earlier look at the old address, so download 0.7.0 once from [vinemix.app](https://vinemix.app/#download). Later updates install from inside VineMix as before.

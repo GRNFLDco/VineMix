@@ -8,6 +8,7 @@ is on.
 
 | Version | Notes | Highlights |
 | --- | --- | --- |
+| **0.7.1** | [Release notes](releases/0.7.1.md) | Smaller programs, and one company name across every file. |
 | **0.7.0** | [Release notes](releases/0.7.0.md) | A new project page, where updates now come from. |
 | **0.6.3** | [Release notes](releases/0.6.3.md) | Direct listening outputs kept out of screen shares, a light mode, automatic update downloads, RNNoise as the only denoiser and audio, update and interface fixes. |
 | **0.6.2** | [Release notes](releases/0.6.2.md) | Standalone updates replace a launcher marked Read-only. |

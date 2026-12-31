@@ -57,6 +57,24 @@ function Assert-FileVersion([string]$Path, [string]$Version, [string]$Numeric) {
         throw "Release version metadata mismatch for $Path"
     }
 }
+function Assert-PublicExecutable([string]$Path) {
+    # Setup and every program in it name the same publisher, and none carries
+    # the linker's symbol table (ISSUE-074).
+    $company = ([string][Diagnostics.FileVersionInfo]::GetVersionInfo($Path).CompanyName).TrimEnd([char[]]@(' ', [char]0))
+    if ($company -cne 'GRNFLDco') { throw "Unexpected company name '$company' in $Path" }
+    $stream = [IO.File]::OpenRead($Path)
+    $reader = New-Object IO.BinaryReader($stream)
+    try {
+        $stream.Position = 0x3c
+        $header = $reader.ReadUInt32()
+        $stream.Position = $header
+        if ($reader.ReadUInt32() -ne 0x4550) { throw "Not a Windows executable: $Path" }
+        $stream.Position = $header + 12
+        $table = $reader.ReadUInt32()
+        $symbols = $reader.ReadUInt32()
+    } finally { $reader.Dispose() }
+    if ($table -ne 0 -or $symbols -ne 0) { throw "The executable still carries a symbol table: $Path" }
+}
 
 $release = Get-Content -LiteralPath (Join-Path $project 'release.json') -Raw -Encoding UTF8 | ConvertFrom-Json
 $version = $release.version
@@ -175,7 +193,7 @@ Copy-Checked (Join-Path $built 'vinemix-engine.exe') (Join-Path $payload 'VineMi
 Copy-Notices $payload
 Copy-Checked (Join-Path $project 'crates\vinemix-ui\assets\fonts\IBM-Plex-LICENSE.txt') (Join-Path $payload 'Assets\Fonts\IBM-Plex-LICENSE.txt')
 Copy-Checked (Join-Path $project 'installer\PACKAGE_README.md') (Join-Path $payload 'README.md')
-foreach ($name in @('VineMix.exe', 'VineMix.Engine.exe')) { Assert-FileVersion (Join-Path $payload $name) $version $numeric }
+foreach ($name in @('VineMix.exe', 'VineMix.Engine.exe')) { Assert-FileVersion (Join-Path $payload $name) $version $numeric; Assert-PublicExecutable (Join-Path $payload $name) }
 $engineVersion = (& (Join-Path $payload 'VineMix.Engine.exe') --version | Out-String).Trim()
 if ($LASTEXITCODE -ne 0 -or -not $engineVersion.Contains($version)) { throw 'The engine release metadata does not match release.json.' }
 $smoke = Join-Path $stage ('smoke-installed-' + [Guid]::NewGuid().ToString('N'))
@@ -204,6 +222,7 @@ try {
 $standalone = Join-Path $output ('VineMix-' + $version + '-Standalone-x64.exe')
 Copy-Checked (Join-Path $built 'vinemix.exe') $standalone
 Assert-FileVersion $standalone $version $numeric
+Assert-PublicExecutable $standalone
 $smoke = Join-Path $stage ('smoke-standalone-' + [Guid]::NewGuid().ToString('N'))
 & $standalone --release-smoke $smoke | Out-Null
 if ($LASTEXITCODE -ne 0) { throw 'The standalone release smoke check failed. See ' + $smoke }
@@ -215,6 +234,7 @@ if (-not $SkipInstaller) {
     Copy-Checked (Join-Path $project 'installer\notices\DRIVER-NOTICES.txt') (Join-Path $support 'DRIVER-NOTICES.txt')
     Copy-Checked (Join-Path $built 'vinemix-setup-helper.exe') (Join-Path $support 'VineMix.SetupHelper.exe')
     Assert-FileVersion (Join-Path $support 'VineMix.SetupHelper.exe') $version $numeric
+    Assert-PublicExecutable (Join-Path $support 'VineMix.SetupHelper.exe')
     & (Join-Path $support 'VineMix.SetupHelper.exe') --self-test
     if ($LASTEXITCODE -ne 0) { throw 'Installer helper policy tests failed.' }
     Copy-Checked (Join-Path $project 'installer\drivers.json') (Join-Path $support 'drivers.json')
@@ -252,6 +272,7 @@ if (-not $SkipInstaller) {
     & $compiler @arguments 2>&1 | Tee-Object -FilePath (Join-Path $stage 'compiler.log') | Out-Null
     if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $installer)) { throw 'Installer compilation failed. See compiler.log in the stage directory.' }
     Assert-FileVersion $installer $version $numeric
+    Assert-PublicExecutable $installer
 }
 
 $packages = @((Get-Item -LiteralPath $standalone))
@@ -326,6 +347,7 @@ $receipt = [ordered]@{
     verified = @(
         'Source tree identical before and after the build',
         'Version resources of every executable match release.json',
+        'Every executable names GRNFLDco as its company and carries no symbol table',
         'Installed and standalone desktop executables report this revision, snapshot digest and build time',
         'Final packages and uncompressed payload checked for private build paths',
         'Third-party notices match the locked dependencies'

@@ -19,7 +19,7 @@ members = [
 ]
 
 [workspace.package]
-version = "0.7.0"
+version = "0.7.1"
 edition = "2024"
 license = "MIT"
 repository = "https://github.com/GRNFLDco/VineMix"
@@ -93,4 +93,7 @@ panic = "abort"
 # shipped binaries leave it out (46.8 -> 11.7 MB for the desktop, 9.9 -> 5.7 MB
 # for the engine).
 debug = false
-strip = "debuginfo"
+# Also leaves out the symbol table, which a debuginfo-only strip keeps: 1.7 MB
+# appended to the standalone executable that nothing at run time reads. The
+# release build refuses an executable that still has one (ISSUE-074).
+strip = "symbols"

@@ -32,7 +32,7 @@ BEGIN
  BEGIN
   BLOCK "040904b0"
   BEGIN
-   VALUE "CompanyName", "VineMix\0"
+   VALUE "CompanyName", "GRNFLDco\0"
    VALUE "FileDescription", "VineMix file-version fixture\0"
    VALUE "FileVersion", "$numeric\0"
    VALUE "InternalName", "fixture\0"
