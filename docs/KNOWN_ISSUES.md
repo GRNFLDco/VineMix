@@ -7,7 +7,7 @@ Reviewed 1 January 2027 for 0.7.2, which keeps the audio code of 0.6.3. The desk
 | Area | Current evidence | Next check |
 | --- | --- | --- |
 | Updates and Microsoft Defender [ISSUE-075](#issue-075) | Defender quarantined VineMix 0.7.0 during an in-app update. 0.7.2 updates without the program that set it off. | Update an installed 0.7.2 to the next release from Settings. |
-| Antivirus detections [ISSUE-074](#issue-074) | Microsoft's model flags VineMix's own programs, not only the packages. | Scan every program of each release and report what is flagged. |
+| Antivirus detections [ISSUE-074](#issue-074) | Up to three of 70 engines flag some VineMix files, and the verdict changes between builds of the same code. | Report each release's flagged files to the vendors; sign the programs. |
 | Sign-in entry [ISSUE-065](#issue-065) | Defender quarantined the 0.6.0 desktop for its startup behaviour. 0.6.3 no longer rewrites its sign-in entry or names Explorer as its parent. | Sign the packages; read Microsoft's verdict on the submitted file. |
 | Screen sharing [ISSUE-063](#issue-063) | Whole-system capture reproduced a second copy. **Direct** on a Listening output (0.6.3) suppressed that path on one device and removed the double in one Discord whole-screen share. | Check a source routed through the virtual input, and a recorder. |
 | Automatic updates [ISSUE-007](#issue-007) | Discovery and signature checks are tested. The 0.7.2 updater replaces the one that ISSUE-075 describes. | Same as ISSUE-075. |
@@ -74,7 +74,21 @@ The expected result is that neither package is flagged.
 
 **Changed for 0.7.2.** SecureAge flagged the Setup helper as well as Setup, which carries it. The helper is gone: the audio engine now does its checks. The old updater is gone too, see [ISSUE-075](#issue-075).
 
-**Still open.** SecureAge flagged 0.7.1 [Setup](https://www.virustotal.com/gui/file/4b7a7f7286ea968da7c89edb6312ffaaa406d64a9c2f71833a4f2d029206693d) in the 31 December scan and gave no name. The cause of either detection is unknown. The packages are unsigned, as in [ISSUE-065](#issue-065).
+**Tests before 0.7.2.** On 1 January 2027 VirusTotal scanned two builds of the unreleased 0.7.2: the usual one, linked by LLVM-MinGW, and one linked by Microsoft's tools.
+
+| File | Usual build | Microsoft's tools |
+| --- | --- | --- |
+| `VineMix.exe` | None | None |
+| `VineMix.Engine.exe` | Microsoft, CrowdStrike | Microsoft, Bkav, SecureAge |
+| Setup | Microsoft, SecureAge | SecureAge |
+| Standalone | Microsoft | Microsoft, Trapmine |
+
+- **The verdicts vary between builds of the same code.** Microsoft's model flagged one engine linked by Microsoft's tools and not another made earlier the same hour. The two differed in embedded build details, not in code.
+- **The compiler is not the cause.** Both builds passed the same tests, and neither was clearly better, so 0.7.2 keeps the usual one.
+- **Removing the Setup helper did not clear Setup.** SecureAge still flags it.
+- Defender on the maintainer's computer found nothing in any of these files.
+
+**Still open.** SecureAge flagged 0.7.1 [Setup](https://www.virustotal.com/gui/file/4b7a7f7286ea968da7c89edb6312ffaaa406d64a9c2f71833a4f2d029206693d) in the 31 December scan and gave no name. Nothing found in the files explains these detections. What remains is that the programs are unsigned, as in [ISSUE-065](#issue-065), and new to the engines. A publisher signature and reports to each vendor are the remedies left.
 
 <a id="issue-073"></a>
 
