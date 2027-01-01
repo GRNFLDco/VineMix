@@ -20,7 +20,7 @@ for reference. To move from one of them, follow
 [upgrading from 0.6.3 or earlier](INSTALLATION_AND_UPDATES.md#upgrading-from-063-or-earlier).
 
 Each release includes `SHA256SUMS.txt` and signed
-`VineMix-<version>-Updates.json`, which binds the executable versions, names,
+`VineMix-<version>-Update-v2.json`, which binds the executable versions, names,
 lengths and hashes. The project update signature is separate from Windows
 Authenticode signing. Known issues and unperformed hardware checks are listed
 with the affected version.

@@ -1,5 +1,5 @@
 //! `VineMix.exe`: the desktop window, tray icon and engine supervisor, plus
-//! the inert release check and the update worker.
+//! the inert release check.
 
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
@@ -34,9 +34,8 @@ struct Options {
     standalone_context: bool,
     settings: Option<PathBuf>,
     release_smoke: Option<PathBuf>,
-    apply_update: Option<PathBuf>,
-    update_health: Option<PathBuf>,
-    update_reverted: Option<PathBuf>,
+    /// `--after-update <pid>`: opened by Setup (0) or by the EXE this replaced.
+    after_update: Option<u32>,
 }
 
 fn parse() -> Result<Options, String> {
@@ -61,9 +60,7 @@ fn parse() -> Result<Options, String> {
                 options.settings = Some(paths::absolute(&PathBuf::from(value)));
             }
             "--release-smoke" => options.release_smoke = Some(path(arguments.next(), "--release-smoke")?),
-            "--apply-update" => options.apply_update = Some(path(arguments.next(), "--apply-update")?),
-            "--update-health" => options.update_health = Some(paths::absolute(&path(arguments.next(), "--update-health")?)),
-            "--update-reverted" => options.update_reverted = Some(path(arguments.next(), "--update-reverted")?),
+            "--after-update" => options.after_update = Some(arguments.next().and_then(|pid| pid.parse().ok()).ok_or("--after-update requires a process ID.")?),
             other => return Err(format!("Unknown argument {other}.")),
         }
     }
@@ -154,9 +151,6 @@ fn prepare_link(options: &Options, scope: &str, repaint: &Arc<dyn Fn() + Send + 
         }
         // After the migration and before the engine writes anything.
         state.settle_color_mode(paths::workspace_exists());
-        if options.update_health.is_some() {
-            state.set_update_health_mode(true);
-        }
         let expectations = Expectations {
             engine_path: engine,
             settings_path: paths::settings(),
@@ -195,19 +189,13 @@ fn main() -> ExitCode {
         let mut arguments = options.arguments.clone();
         arguments.push("--standalone-context".into());
         let directory = std::env::current_dir().unwrap_or_default();
-        // Only update recovery is started by Windows itself at sign-in.
-        let shell_wait = if options.apply_update.is_some() { platform::SHELL_WAIT } else { std::time::Duration::ZERO };
-        return match platform::open_from_shell(&executable, &arguments, &directory, shell_wait) {
+        return match platform::open_from_shell(&executable, &arguments, &directory) {
             Ok(()) => ExitCode::SUCCESS,
             Err(error) => fail(
                 "VineMix · Could not start",
                 &format!("VineMix could not open its normal saved workspace. Please try opening it again.\n\n{error}"),
             ),
         };
-    }
-    if let Some(transaction) = &options.apply_update {
-        let platform = update::windows::WindowsPlatform;
-        return code(update::worker::run(transaction, &platform, None, None));
     }
     // Without a resolvable per-user data folder nothing is opened, created
     // or saved: never fall back to the working directory.
@@ -221,17 +209,21 @@ fn main() -> ExitCode {
             ),
         );
     }
-    if let Some(transaction) = &options.update_health {
-        if update::session::begin_health(transaction, options.settings.as_deref()).is_err() {
-            return ExitCode::from(1);
-        }
-    } else if !options.preview {
-        match update::session::handle_pending_updates() {
-            Ok(true) => return ExitCode::SUCCESS,
-            Ok(false) => {}
-            Err(error) => return fail("VineMix update recovery", &error),
-        }
+    if let Some(previous) = options.after_update {
+        update::session::wait_for_previous(previous);
     }
+    let update_notice = if options.preview {
+        None
+    } else {
+        match update::session::pending(options.after_update.is_some()) {
+            update::session::Pending::Clear => None,
+            update::session::Pending::Unfinished(notice) => Some(notice),
+            update::session::Pending::Installing => {
+                platform::message_box("VineMix update", "VineMix is being updated. It will open by itself when Setup has finished.", MessageKind::Information);
+                return ExitCode::SUCCESS;
+            }
+        }
+    };
     let scope = match vinemix_platform::user_scope() {
         Ok(scope) => scope,
         Err(error) => return fail("VineMix · Could not start", &error),
@@ -277,7 +269,7 @@ fn main() -> ExitCode {
             ctx.request_repaint();
         }
     });
-    let foreground = !options.background && !options.preview && options.update_health.is_none() && options.update_reverted.is_none();
+    let foreground = !options.background && !options.preview && options.after_update.is_none() && update_notice.is_none();
     let (sender, receiver) = std::sync::mpsc::channel::<Command>();
     let _tray = (!options.preview).then(|| tray::Tray::start(sender.clone(), Arc::clone(&repaint)));
     let show_sender = sender.clone();
@@ -310,10 +302,8 @@ fn main() -> ExitCode {
         preview: options.preview,
         settings_existed,
         exit_flag: Arc::new(AtomicBool::new(false)),
-        exit_code: Arc::clone(&exit_code),
-        update_health: options.update_health.clone(),
-        rollback_notice: options.update_reverted.as_deref().map(update::session::rollback_notice),
-        repaint: Arc::clone(&repaint),
+        after_update: options.after_update.is_some(),
+        update_notice,
     };
 
     let boot_exit = Arc::clone(&exit_code);

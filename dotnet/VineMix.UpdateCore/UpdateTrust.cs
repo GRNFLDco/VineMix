@@ -57,7 +57,7 @@ public sealed class UpdateTrust
         { throw Invalid("The signed update information is malformed or could not be verified."); }
     }
     public static string AssetUrl(string version, string fileName) => $"https://github.com/{Repository}/releases/download/v{version}/{fileName}";
-    public static string ManifestFileName(string version) => $"VineMix-{version}-Updates.json";
+    public static string ManifestFileName(string version) => $"VineMix-{version}-Update-v2.json";
     private static void ValidateManifest(UpdateManifest manifest, string expectedVersion, UpdateCompatibility compatible)
     {
         if (!SemanticVersion.TryParse(manifest.Version, out var version) || manifest.Version != expectedVersion

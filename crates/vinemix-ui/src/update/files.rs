@@ -299,7 +299,9 @@ impl Drop for PendingCopy {
     }
 }
 
-fn copy_checked_impl(source: &Path, destination: &Path, size: u64, digest: &str, private: bool) -> Result<()> {
+/// A checked copy: the destination appears only once it holds exactly the
+/// expected bytes, and an existing file is never replaced.
+pub fn copy_checked(source: &Path, destination: &Path, size: u64, digest: &str) -> Result<()> {
     no_reparse(source)?;
     no_reparse(destination)?;
     let mut input = std::fs::File::open(source).map_err(|e| format!("An update file could not be read. {e}"))?;
@@ -307,28 +309,12 @@ fn copy_checked_impl(source: &Path, destination: &Path, size: u64, digest: &str,
         return Err("An update file changed size before copying.".into());
     }
     let temporary = destination.with_file_name(format!(".vinemix-copy-{}.tmp", crate::platform::random_hex_id()));
-    let pending;
-    {
-        let mut buffer = vec![0u8; 1 << 16];
-        if private {
-            let handle = create_private_file(&temporary)?;
-            pending = PendingCopy(temporary);
-            loop {
-                let read = input.read(&mut buffer).map_err(|e| format!("An update file could not be read. {e}"))?;
-                if read == 0 {
-                    break;
-                }
-                write_all(&handle, &buffer[..read])?;
-            }
-            flush(&handle)?;
-        } else {
-            let mut output = std::fs::OpenOptions::new().write(true).create_new(true).open(&temporary).map_err(|e| format!("An update file could not be created. {e}"))?;
-            pending = PendingCopy(temporary);
-            std::io::copy(&mut input, &mut output).map_err(|e| format!("An update file could not be copied. {e}"))?;
-            output.flush().map_err(|e| format!("An update file could not be copied. {e}"))?;
-            output.sync_all().map_err(|e| format!("An update file could not be copied. {e}"))?;
-        }
-    }
+    let mut output = std::fs::OpenOptions::new().write(true).create_new(true).open(&temporary).map_err(|e| format!("An update file could not be created. {e}"))?;
+    let pending = PendingCopy(temporary);
+    std::io::copy(&mut input, &mut output).map_err(|e| format!("An update file could not be copied. {e}"))?;
+    output.flush().map_err(|e| format!("An update file could not be copied. {e}"))?;
+    output.sync_all().map_err(|e| format!("An update file could not be copied. {e}"))?;
+    drop(output);
     if file_size(&pending.0)? != size || !equal_hash(&hash(&pending.0)?, digest) {
         return Err("An update file changed while copying.".into());
     }
@@ -337,16 +323,6 @@ fn copy_checked_impl(source: &Path, destination: &Path, size: u64, digest: &str,
         return Err("A verified update copy could not be published at its destination.".into());
     }
     Ok(())
-}
-
-/// A checked copy into an ordinary (installation) location.
-pub fn copy_checked(source: &Path, destination: &Path, size: u64, digest: &str) -> Result<()> {
-    copy_checked_impl(source, destination, size, digest, false)
-}
-
-/// A checked copy into a new owner-only file.
-pub fn copy_private_checked(source: &Path, destination: &Path, size: u64, digest: &str) -> Result<()> {
-    copy_checked_impl(source, destination, size, digest, true)
 }
 
 /// Reads a bounded, non-empty file.
@@ -405,29 +381,6 @@ const RESERVED: [&str; 22] = [
     "LPT9",
 ];
 
-/// Resolves a `/`-separated inventory path under `root`, refusing escapes,
-/// user settings and update data (`RelativeFile`).
-pub fn relative_file(root: &Path, relative: &str) -> Result<PathBuf> {
-    if relative.is_empty()
-        || relative.chars().count() > 240
-        || relative.contains('\\')
-        || relative.contains(':')
-        || relative.split('/').any(|part| part.is_empty() || part == "." || part == ".." || part.ends_with('.') || part.ends_with(' '))
-    {
-        return Err("The update payload inventory has an unsafe relative path.".into());
-    }
-    let joined = full(&root.join(relative.replace('/', "\\")));
-    if !is_inside(&joined, root) {
-        return Err("The update inventory escapes its installation folder.".into());
-    }
-    let name = joined.file_name().map(|n| n.to_string_lossy().to_lowercase()).unwrap_or_default();
-    if name.starts_with("settings.json") || name.starts_with("ui.json") || name.contains(".log") || relative.split('/').any(|part| part.eq_ignore_ascii_case("updates")) {
-        return Err("User settings and update data cannot be part of an application payload inventory.".into());
-    }
-    no_reparse(&joined)?;
-    Ok(joined)
-}
-
 /// Rejects reserved device names and invalid characters (`ValidateRelativePath`).
 pub fn validate_runtime_path(path: &str) -> Result<()> {
     if path.is_empty() || path.starts_with('/') || path.contains('\\') || path.contains(':') {
@@ -466,9 +419,8 @@ mod tests {
         assert_eq!(value["a"], 2);
         let copy = root.join("copy.json");
         let digest = hash(&file).unwrap();
-        copy_private_checked(&file, &copy, file_size(&file).unwrap(), &digest).unwrap();
-        require_private(&copy).unwrap();
-        assert!(copy_private_checked(&file, &copy, file_size(&file).unwrap(), &digest).is_err(), "never overwrites");
+        copy_checked(&file, &copy, file_size(&file).unwrap(), &digest).unwrap();
+        assert!(copy_checked(&file, &copy, file_size(&file).unwrap(), &digest).is_err(), "never overwrites");
         let _ = std::fs::remove_dir_all(&root);
     }
 
@@ -516,11 +468,8 @@ mod tests {
 
     #[test]
     fn relative_paths_are_bounded() {
-        let root = std::env::temp_dir();
-        assert!(relative_file(&root, "VineMix.exe").is_ok());
-        assert!(relative_file(&root, "SetupSupport/package-manifest.json").is_ok());
-        for bad in ["../x", "a\\b", "C:/x", "settings.json", "updates/x", "a/./b", "x.", "trace.log"] {
-            assert!(relative_file(&root, bad).is_err(), "{bad}");
+        for bad in ["../x", "a\\b", "C:/x", "a/./b", "x."] {
+            assert!(validate_runtime_path(bad).is_err(), "{bad}");
         }
         assert!(validate_runtime_path("VineMix.Engine.exe").is_ok());
         assert!(validate_runtime_path("licenses/CON.txt").is_err());

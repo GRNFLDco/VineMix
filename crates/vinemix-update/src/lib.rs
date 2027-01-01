@@ -1,7 +1,7 @@
 //! Release discovery, signed-manifest trust and verified downloads
 //! (`VineMix.UpdateCore`).
 //!
-//! A release is offered only when its `VineMix-<version>-Updates.json`
+//! A release is offered only when its `VineMix-<version>-Update-v2.json`
 //! envelope verifies with a pinned RSA-PSS-SHA256 key, names exactly the
 //! published assets (origin, size, SHA-256) and matches this build's
 //! settings schema, protocol and Windows requirements.
@@ -131,8 +131,11 @@ fn asset_repository<'a>(url: &'a str, version: &str, file_name: &str) -> Option<
     (valid_account && valid_name && url == repository_asset_url(repository, version, file_name)).then_some(repository)
 }
 
+/// 0.5 to 0.7.1 look for `-Updates.json`. They install through a copy of
+/// themselves that Microsoft Defender can quarantine together with VineMix, so
+/// later releases use a name they do not read and are installed by hand there.
 pub fn manifest_file_name(version: &str) -> String {
-    format!("VineMix-{version}-Updates.json")
+    format!("VineMix-{version}-Update-v2.json")
 }
 
 fn valid_key_id(id: &str) -> bool {
@@ -509,7 +512,7 @@ mod tests {
         assert_eq!(error, Failure::Invalid("The update signature could not be verified.".into()));
         let duplicate = br#"{"formatVersion":1,"formatVersion":1,"keyId":"x","algorithm":"RSA-PSS-SHA256","payload":"e30=","signature":"AAAA"}"#;
         assert!(trust.verify(duplicate, "0.6.0-beta", Compatibility::current()).is_err());
-        assert_eq!(manifest_file_name("0.5.0-beta"), "VineMix-0.5.0-beta-Updates.json");
+        assert_eq!(manifest_file_name("0.5.0-beta"), "VineMix-0.5.0-beta-Update-v2.json");
     }
 
     #[test]
@@ -551,14 +554,14 @@ mod tests {
         };
         let release = |repository: &str, standalone_repository: &str| {
             vec![
-                listed(repository, "VineMix-1.2.0-Updates.json", envelope.len() as u64),
+                listed(repository, "VineMix-1.2.0-Update-v2.json", envelope.len() as u64),
                 listed(repository, "VineMix-1.2.0-Setup-x64.exe", 7),
                 listed(standalone_repository, "VineMix-1.2.0-Standalone-x64.exe", 9),
             ]
         };
         for repository in [REPOSITORY, "new-name/VineMix", "GRNFLDco/another-name"] {
             let fetch = |url: &str| {
-                assert_eq!(url, repository_asset_url(repository, "1.2.0", "VineMix-1.2.0-Updates.json"));
+                assert_eq!(url, repository_asset_url(repository, "1.2.0", "VineMix-1.2.0-Update-v2.json"));
                 Ok(envelope.clone())
             };
             let offer = signed_offer(&trust, "1.2.0", &release(repository, repository), Compatibility::current(), &fetch).unwrap();

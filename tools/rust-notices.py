@@ -1,5 +1,5 @@
 """Writes licenses/Rust-crates.txt: every crate linked into the shipped
-executables (VineMix.exe, VineMix.Engine.exe, VineMix.SetupHelper.exe) with
+executables (VineMix.exe, VineMix.Engine.exe) with
 its licence expression, source and the licence texts that apply to it.
 
 Usage (from the repository root, with cargo on PATH):
@@ -47,7 +47,7 @@ import subprocess
 import sys
 
 TARGET = "x86_64-pc-windows-gnullvm"
-ROOTS = ["vinemix-ui", "vinemix-engine", "vinemix-setup-helper"]
+ROOTS = ["vinemix-ui", "vinemix-engine"]
 LICENSE_PREFIXES = ("license", "licence", "copying", "notice", "copyright", "unlicense")
 OUTPUT = os.path.join("licenses", "Rust-crates.txt")
 SUPPLEMENTS = os.path.join("licenses", "rust-supplements")

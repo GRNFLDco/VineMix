@@ -72,7 +72,7 @@ Name: desktopicon; Description: "Create a desktop shortcut"; GroupDescription: "
 
 [Files]
 ; Early extraction keeps driver checks fast even with solid compression.
-Source: "{#PayloadDir}\SetupSupport\VineMix.SetupHelper.exe"; Flags: dontcopy
+Source: "{#PayloadDir}\VineMix.Engine.exe"; Flags: dontcopy
 Source: "{#DriverArchiveDir}\VBCABLE_Driver_Pack45.zip"; Flags: dontcopy
 Source: "{#DriverArchiveDir}\vac471lite.zip"; Flags: dontcopy
 Source: "{#PayloadDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
@@ -104,6 +104,8 @@ Type: files; Name: "{app}\licenses\dotnet-wpf-ThirdPartyNotices.txt"
 Type: files; Name: "{app}\licenses\nlohmann-json-LICENSE"
 Type: files; Name: "{app}\licenses\nlohmann-json-third-party-notices.txt"
 Type: files; Name: "{app}\licenses\winpthreads-COPYING.txt"
+; 0.7.2 moved the setup checks into the engine.
+Type: files; Name: "{app}\SetupSupport\VineMix.SetupHelper.exe"
 ; 0.6.3 removed SpeexDSP; RNNoise is the only denoiser.
 Type: files; Name: "{app}\licenses\SpeexDSP-COPYING.txt"
 Type: files; Name: "{app}\licenses\SpeexDSP-source-notices.txt"
@@ -133,6 +135,13 @@ procedure VerifyDriverPagePolicy; forward;
 function TestMode: Boolean;
 begin
   Result := ExpandConstant('{param:TESTMODE|0}') = '1';
+end;
+
+{ /UPDATE=1: VineMix itself started this Setup and is closing. Setup waits for
+  it, installs, and opens VineMix again. }
+function UpdateMode: Boolean;
+begin
+  Result := ExpandConstant('{param:UPDATE|0}') = '1';
 end;
 
 function NotTestMode: Boolean;
@@ -185,7 +194,7 @@ begin
   DetectionSequence := DetectionSequence + 1;
   DetectionFile := ExpandConstant('{tmp}\driver-status-') + IntToStr(DetectionSequence) + '.ini';
   if FileExists(DetectionFile) then Exit;
-  Params := 'detect --output ' + Quote(DetectionFile);
+  Params := '--setup-detect --output ' + Quote(DetectionFile);
   // Inno initializes the application constant after InitializeWizard; the edit can be empty here.
   TargetDirectory := WizardForm.DirEdit.Text;
   if TargetDirectory <> '' then Params := Params + ' --install-dir ' + Quote(TargetDirectory);
@@ -301,8 +310,9 @@ procedure InitializeWizard;
 begin
   WizardForm.ReadyMemo.WordWrap := True;
   WizardForm.ReadyMemo.ScrollBars := ssVertical;
-  ExtractTemporaryFile('VineMix.SetupHelper.exe');
-  HelperFile := ExpandConstant('{tmp}\VineMix.SetupHelper.exe');
+  { The engine has a read-only mode that looks for drivers and running copies. }
+  ExtractTemporaryFile('VineMix.Engine.exe');
+  HelperFile := ExpandConstant('{tmp}\VineMix.Engine.exe');
   DetectionFile := ExpandConstant('{tmp}\driver-status.ini');
   ExtractTemporaryFile('vac471lite.zip');
   if CompareText(GetSHA256OfFile(ExpandConstant('{tmp}\vac471lite.zip')), '{#VacArchiveHash}') <> 0 then
@@ -447,6 +457,18 @@ begin
   end;
 end;
 
+{ VineMix saves, stops its audio and closes right after it starts an update. }
+procedure WaitForUpdatedCopy;
+var Attempt: Integer;
+begin
+  for Attempt := 1 to 120 do begin
+    if not TargetRunning then Exit;
+    Sleep(500);
+    if not RefreshDetection then TargetRunning := True;
+  end;
+  Log('UPDATE_WAIT_EXPIRED: VineMix did not close within a minute.');
+end;
+
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 var ExistingVersion: String;
 begin
@@ -461,6 +483,7 @@ begin
   if not DestinationSafe then begin
     Result := 'Choose a dedicated application folder outside your saved-data folder and system roots.'; Exit;
   end;
+  if UpdateMode then WaitForUpdatedCopy;
   if TargetRunning then begin
     Log('TARGET_RUNNING: refusing to replace files used by the running target.');
     Result := 'VineMix is running from the selected installation folder. Save your work and choose Quit VineMix from its tray menu, then retry.'; Exit;
@@ -666,10 +689,28 @@ begin
   end;
 end;
 
+{ VineMix 0.5 to 0.7.1 could leave a one-time sign-in entry that resumes an
+  interrupted update with the old program. It must not run over this one. }
+procedure RetireOldUpdateRecovery;
+var Names: TArrayOfString; I: Integer; Key, Command, Updates: String;
+begin
+  if IsTest then Exit;
+  Key := 'Software\Microsoft\Windows\CurrentVersion\RunOnce';
+  Updates := Lowercase(ExpandConstant('{localappdata}\VineMix\updates\'));
+  if not RegGetValueNames(HKCU, Key, Names) then Exit;
+  for I := 0 to GetArrayLength(Names) - 1 do
+    if (Pos('!VineMix.Update.', Names[I]) = 1) and RegQueryStringValue(HKCU, Key, Names[I], Command) and
+        (Pos(Updates, Lowercase(Command)) > 0) then begin
+      RegDeleteValue(HKCU, Key, Names[I]);
+      Log('OLD_UPDATE_RECOVERY_RETIRED: ' + Names[I]);
+    end;
+end;
+
 procedure CurStepChanged(CurStep: TSetupStep);
 begin
   if CurStep = ssPostInstall then begin
     MigrateOwnedStartup;
+    RetireOldUpdateRecovery;
     DriverResults := '';
     if not VbCheck.Checked and not VacCheck.Checked then Log('DRIVER_INSTALLATION_SKIPPED');
     InstallSelectedDrivers;
@@ -700,6 +741,19 @@ begin
   end;
 end;
 
+{ After an update VineMix opens again, also when Setup could not install: the
+  version in the folder then says that the update did not finish. }
+procedure DeinitializeSetup;
+var Code: Integer; Folder: String;
+begin
+  if not UpdateMode then Exit;
+  Folder := RemoveBackslashUnlessRoot(ExpandConstant('{param:DIR|}'));
+  if (Folder = '') or not FileExists(Folder + '\VineMix.exe') then begin Log('UPDATE_REOPEN_SKIPPED: no installed copy.'); Exit; end;
+  if TestMode then begin Log('UPDATE_REOPEN: ' + Folder); Exit; end;
+  if not Exec(Folder + '\VineMix.exe', '--after-update 0', Folder, SW_SHOWNORMAL, ewNoWait, Code) then
+    Log(Format('UPDATE_REOPEN_FAILED: Windows error %d.', [Code]));
+end;
+
 { Every refusal leaves the installation unchanged, writes its reason to the log
   and tells the user. An unattended uninstall has nobody to dismiss a message,
   so it gets the log entry and the nonzero exit code only. }
@@ -713,28 +767,28 @@ function InitializeUninstall: Boolean;
 var Code: Integer; StatusFile, UninstallHelper: String;
 begin
   Result := False;
-  UninstallHelper := ExpandConstant('{app}\SetupSupport\VineMix.SetupHelper.exe');
+  UninstallHelper := ExpandConstant('{app}\VineMix.Engine.exe');
   StatusFile := ExpandConstant('{tmp}\vinemix-uninstall-status.ini');
   if FileExists(StatusFile) and not DeleteFile(StatusFile) then begin
     RefuseUninstall('UNINSTALL_STATUS_LOCKED', 'an earlier status file could not be replaced: ' + StatusFile,
       'Uninstall could not replace a temporary file left by an earlier check. Nothing was removed. Restart Windows, then uninstall VineMix again.', mbError); Exit;
   end;
   if not FileExists(UninstallHelper) then begin
-    RefuseUninstall('UNINSTALL_HELPER_MISSING', 'the setup helper is not installed: ' + UninstallHelper,
+    RefuseUninstall('UNINSTALL_HELPER_MISSING', 'the audio engine, which does the check, is not installed: ' + UninstallHelper,
       'Setup support is missing. Reinstall VineMix in this folder to repair it before uninstalling.', mbError); Exit;
   end;
-  if not Exec(UninstallHelper, 'detect --output ' + Quote(StatusFile) + ' --install-dir ' + Quote(ExpandConstant('{app}')),
+  if not Exec(UninstallHelper, '--setup-detect --output ' + Quote(StatusFile) + ' --install-dir ' + Quote(ExpandConstant('{app}')),
       '', SW_HIDE, ewWaitUntilTerminated, Code) then begin
     RefuseUninstall('UNINSTALL_HELPER_NOT_STARTED', Format('Windows error %d (%s).', [Code, SysErrorMessage(Code)]),
       'Uninstall could not start its check for running VineMix processes. Nothing was removed. Windows reported: ' + SysErrorMessage(Code) + #13#10#13#10 +
       'Reinstall VineMix in this folder to repair it, then uninstall again.', mbError); Exit;
   end;
   if ((Code <> 0) and (Code <> 2)) or not FileExists(StatusFile) then begin
-    RefuseUninstall('UNINSTALL_CHECK_FAILED', Format('the setup helper returned %d; status file present=%d.', [Code, Ord(FileExists(StatusFile))]),
+    RefuseUninstall('UNINSTALL_CHECK_FAILED', Format('the setup check returned %d; status file present=%d.', [Code, Ord(FileExists(StatusFile))]),
       'Uninstall could not check whether VineMix is running. Nothing was removed. Reinstall VineMix in this folder to repair it, then uninstall again.', mbError); Exit;
   end;
   if GetIniString('Application', 'DetectSucceeded', '0', StatusFile) <> '1' then begin
-    RefuseUninstall('UNINSTALL_PROCESSES_UNKNOWN', 'the setup helper could not inspect the running processes.',
+    RefuseUninstall('UNINSTALL_PROCESSES_UNKNOWN', 'the setup check could not inspect the running processes.',
       'Uninstall could not tell whether this copy of VineMix is running. Nothing was removed. Choose Quit VineMix from its tray menu or restart Windows, then uninstall again.', mbError); Exit;
   end;
   if GetIniString('Application', 'InstallPathSafe', '0', StatusFile) <> '1' then begin

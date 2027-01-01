@@ -8,7 +8,7 @@ It never installs a package, restarts audio or changes repository visibility.
    the relevant checks, and prepare signed metadata using
    [`prepare-update-release.ps1`](../../scripts/prepare-update-release.ps1).
    Keep its signing key and raw receipts outside release assets.
-2. Put only the two canonical EXEs and `VineMix-<version>-Updates.json` in a
+2. Put only the two canonical EXEs and `VineMix-<version>-Update-v2.json` in a
    staging directory. Write release notes with changes, installation guidance
    and actual known limitations. Include an audited exact-source ZIP named
    `VineMix-<version>-Source.zip` in that same directory, with the matching

@@ -428,9 +428,6 @@ pub struct MixerState {
     restarting_engine: bool,
     preparing_quit: bool,
     preparing_update: bool,
-    update_health_mode: bool,
-    failed_update_health_quit_allowed: bool,
-    pub health_engine_start_attempted: bool,
     layout_locked: bool,
     visual_frames: Vec<Frame>,
     visual_frames_need_save: bool,
@@ -534,9 +531,6 @@ impl MixerState {
             restarting_engine: false,
             preparing_quit: false,
             preparing_update: false,
-            update_health_mode: false,
-            failed_update_health_quit_allowed: false,
-            health_engine_start_attempted: false,
             layout_locked: false,
             visual_frames: Vec::new(),
             visual_frames_need_save: false,
@@ -1073,7 +1067,7 @@ impl MixerState {
         self.preview
     }
     pub fn can_edit(&self) -> bool {
-        self.connected && !self.restarting_engine && !self.preparing_update && !self.preparing_quit && !self.update_health_mode
+        self.connected && !self.restarting_engine && !self.preparing_update && !self.preparing_quit
     }
     pub(crate) fn set_connected(&mut self, value: bool) {
         self.connected = value;
@@ -1102,23 +1096,10 @@ impl MixerState {
     pub(crate) fn set_preparing_update(&mut self, value: bool) {
         self.preparing_update = value;
     }
-    pub fn is_update_health_mode(&self) -> bool {
-        self.update_health_mode
-    }
-    pub fn set_update_health_mode(&mut self, value: bool) {
-        self.update_health_mode = value;
-    }
-    pub fn can_quit_after_failed_update_health(&self) -> bool {
-        self.update_health_mode && self.failed_update_health_quit_allowed
-    }
-    pub fn allow_quit_after_failed_update_health(&mut self) {
-        self.failed_update_health_quit_allowed = true;
-    }
     pub fn can_restart_engine(&self) -> bool {
         !self.restarting_engine
             && !self.preparing_update
             && !self.preparing_quit
-            && !self.update_health_mode
             && !self.stopping
             && !self.has_settings_recovery()
             // A design preview has no engine to restart.
@@ -1176,7 +1157,7 @@ impl MixerState {
         use std::hash::{Hash, Hasher};
         let mut exact = std::collections::hash_map::DefaultHasher::new();
         (&self.connection_status, &self.warning, &self.save_status, &self.processing_notice).hash(&mut exact);
-        (self.connected, self.restarting_engine, self.preparing_quit, self.preparing_update, self.update_health_mode).hash(&mut exact);
+        (self.connected, self.restarting_engine, self.preparing_quit, self.preparing_update).hash(&mut exact);
         (self.pending.len(), self.next_edit_id, self.needs_initial_frame, self.layout_edit_blocked, self.processing_notice_sequence).hash(&mut exact);
         (self.configuration_refresh_count, self.configuration_presentation_count, self.inventory_generation).hash(&mut exact);
         let load = &self.processing_load;
@@ -1796,7 +1777,6 @@ impl MixerState {
         if !self.has_settings_recovery()
             && !self.preparing_update
             && !self.preparing_quit
-            && !self.update_health_mode
             && (configuration_changed || inventory_changed)
         {
             let assignments: Vec<_> = self

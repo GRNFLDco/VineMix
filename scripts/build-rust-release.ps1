@@ -164,7 +164,7 @@ $env:VINEMIX_BUILD_TIMESTAMP = $buildTime
 Push-Location $project
 try {
     $desktopFeatures = if ($DevelopmentBuild) { @('--features', 'vinemix-ui/development-build') } else { @() }
-    & cargo build --release --locked --target $target --target-dir $targetDirectory -p vinemix-ui -p vinemix-engine -p vinemix-setup-helper @desktopFeatures
+    & cargo build --release --locked --target $target --target-dir $targetDirectory -p vinemix-ui -p vinemix-engine @desktopFeatures
     if ($LASTEXITCODE -ne 0) { throw 'cargo build failed.' }
     # Checked, not rewritten: a release never modifies its own source tree.
     & $python @pythonArgs (Join-Path $project 'tools\rust-notices.py') --check --require-reviewed
@@ -232,11 +232,8 @@ if (-not $SkipInstaller) {
     $support = Join-Path $payload 'SetupSupport'
     foreach ($name in @('TERMS.txt', 'INSTALLATION.txt')) { Copy-Checked (Join-Path $project ('installer\' + $name)) (Join-Path $support $name) }
     Copy-Checked (Join-Path $project 'installer\notices\DRIVER-NOTICES.txt') (Join-Path $support 'DRIVER-NOTICES.txt')
-    Copy-Checked (Join-Path $built 'vinemix-setup-helper.exe') (Join-Path $support 'VineMix.SetupHelper.exe')
-    Assert-FileVersion (Join-Path $support 'VineMix.SetupHelper.exe') $version $numeric
-    Assert-PublicExecutable (Join-Path $support 'VineMix.SetupHelper.exe')
-    & (Join-Path $support 'VineMix.SetupHelper.exe') --self-test
-    if ($LASTEXITCODE -ne 0) { throw 'Installer helper policy tests failed.' }
+    & (Join-Path $payload 'VineMix.Engine.exe') --setup-self-test
+    if ($LASTEXITCODE -ne 0) { throw 'The Setup detection checks failed.' }
     Copy-Checked (Join-Path $project 'installer\drivers.json') (Join-Path $support 'drivers.json')
     if (-not $InnoSetupDirectory) { $InnoSetupDirectory = Join-Path $ToolsDirectory 'innosetup-7.1.0' }
     $compiler = Join-Path $InnoSetupDirectory 'ISCC.exe'
@@ -250,7 +247,7 @@ if (-not $SkipInstaller) {
             throw ('Verified driver archive missing or changed: ' + $driver.archiveName)
         }
     }
-    # The package inventory the update worker verifies (no byte-order mark).
+    # The package inventory (no byte-order mark).
     $files = @(Get-ChildItem -LiteralPath $payload -File -Recurse | Sort-Object FullName | ForEach-Object {
         $relative = $_.FullName.Substring($payload.Length + 1).Replace('\', '/')
         '    {"path":' + (ConvertTo-Json $relative) + ',"size":' + $_.Length + ',"sha256":"' + (Hash $_.FullName) + '"}'
@@ -340,7 +337,7 @@ $receipt = [ordered]@{
         developmentBuild = [bool]$DevelopmentBuild
         profile = 'release'
         cargoArguments = ('build --release --locked --target ' + $target)
-        packages = @('vinemix-ui', 'vinemix-engine', 'vinemix-setup-helper')
+        packages = @('vinemix-ui', 'vinemix-engine')
         standaloneFeatures = $features
         installerBuilt = (-not $SkipInstaller)
     }

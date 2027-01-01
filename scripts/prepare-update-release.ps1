@@ -37,4 +37,4 @@ if ($before.sourceSnapshotSha256 -ne $after.sourceSnapshotSha256 -or $before.git
     throw 'Release source changed during preparation. The signed output was withheld. Build again from stable source.'
 }
 [IO.Directory]::Move($stagedOutput, $OutputDirectory)
-Write-Host 'Preparation complete. Output contains two verified packages, the signed Updates.json and a sanitized local receipt. No upload or publication was attempted.'
+Write-Host 'Preparation complete. Output contains two verified packages, the signed Update-v2.json and a sanitized local receipt. No upload or publication was attempted.'

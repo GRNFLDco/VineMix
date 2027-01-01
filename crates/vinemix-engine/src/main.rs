@@ -75,9 +75,25 @@ const HELP: &str = "VineMix Engine
   --settings FILE Use a separate configuration file
   --validate-settings FILE Validate settings without starting audio or writing files
   --version       Print the release version without loading settings
+  --setup-detect --output FILE [--install-dir DIR]
+                  Write what VineMix Setup needs to know; changes nothing else
+  --setup-self-test Check the Setup detection rules
 ";
 
+/// The read-only checks VineMix Setup runs: no settings, devices or audio.
+fn setup_command() -> Option<ExitCode> {
+    let mut arguments = std::env::args_os().skip(1).map(|argument| argument.to_string_lossy().into_owned());
+    match arguments.next()?.as_str() {
+        "--setup-detect" => Some(vinemix_setup_detection::detect(&arguments.collect::<Vec<_>>())),
+        "--setup-self-test" => Some(vinemix_setup_detection::self_test()),
+        _ => None,
+    }
+}
+
 fn run() -> Result<ExitCode, String> {
+    if let Some(code) = setup_command() {
+        return Ok(code);
+    }
     vinemix_platform::checked_development_instance()?;
     let mut settings: Option<PathBuf> = None;
     let mut validation: Option<PathBuf> = None;

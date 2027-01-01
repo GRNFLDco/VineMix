@@ -77,7 +77,7 @@ foreach ($kind in @('Setup', 'Standalone')) {
 }
 $signatureVerified = $false
 if (-not $LegacyWithoutUpdater) {
-    $envelopeAsset = Get-Asset ('VineMix-' + $Version + '-Updates.json')
+    $envelopeAsset = Get-Asset ('VineMix-' + $Version + '-Update-v2.json')
     $envelope = Read-JsonBytes ([IO.File]::ReadAllBytes($envelopeAsset.path)) (256KB)
     Assert-Properties $envelope @('formatVersion','keyId','algorithm','payload','signature')
     if ($envelope.formatVersion -ne 1 -or $envelope.algorithm -cne 'RSA-PSS-SHA256' -or $envelope.keyId -cnotmatch '^[A-Za-z0-9_-]{1,80}$' -or $envelope.signature.Length -gt 1400 -or $envelope.payload.Length -gt 174764) { throw 'Invalid update envelope.' }

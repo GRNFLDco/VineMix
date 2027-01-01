@@ -122,14 +122,12 @@ This is the qualification gate for the Rust candidate. It:
    failing, below its expected count, or that skips a test not named there,
    fails the run;
 6. requires the C/C++ parity oracle (`VINEMIX_REQUIRE_ORACLE=1` turns missing
-   reference sources into a build failure);
-7. cross-checks the update transaction records in both directions against the
-   0.5 C# serializer.
+   reference sources into a build failure).
 
 Reports go to a new directory under `%LOCALAPPDATA%\VineMix.BuildCache`. Add
 `-Offline` when every crate is already in Cargo's cache.
 
-`-SkipLint`, `-SkipSerializerInterop` and `-AllowMissingReferenceSources` are
+`-SkipLint` and `-AllowMissingReferenceSources` are
 for machines without those tools. A run that uses one can pass, but it is
 reported as a developer run and is not a qualification.
 

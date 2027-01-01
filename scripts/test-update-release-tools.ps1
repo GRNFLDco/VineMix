@@ -61,12 +61,12 @@ try {
     }
     $output = InvokeFixture 'valid' $true
     $names = @(Get-ChildItem -LiteralPath $output -File | ForEach-Object Name)
-    if ($names.Count -ne 4 -or -not ($names -contains ('VineMix-' + $version + '-Updates.json'))) { throw 'Fixture output allowlist failed.' }
+    if ($names.Count -ne 4 -or -not ($names -contains ('VineMix-' + $version + '-Update-v2.json'))) { throw 'Fixture output allowlist failed.' }
     foreach ($metadata in Get-ChildItem -LiteralPath $output -Filter '*.json') {
         $text = [IO.File]::ReadAllText($metadata.FullName)
         if ($text.Contains('PRIVATE KEY') -or $text.Contains($fixture) -or $text.Contains($private)) { throw 'Fixture output contains private material or local paths.' }
     }
-    $checks.Add('External x64 inert candidates with matching receipts prepare exactly two packages, signed Updates.json and a sanitized receipt; no executable was run.')
+    $checks.Add('External x64 inert candidates with matching receipts prepare exactly two packages, signed Update-v2.json and a sanitized receipt; no executable was run.')
     $checks.Add('Output metadata contains no private PEM material or local candidate/signing paths.')
     $null = InvokeFixture 'valid' $false; $checks.Add('Existing release output cannot be overwritten.')
     $setupData.sourceIdentity.sourceSnapshotSha256 = 'c' * 64

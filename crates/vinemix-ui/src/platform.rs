@@ -247,34 +247,14 @@ pub fn launch(executable: &Path, arguments: &[String], working_directory: &Path)
     Ok(Process { handle: OwnedHandle(information.hProcess), pid: information.dwProcessId })
 }
 
-/// How long an update-recovery launch waits for the desktop shell. Windows
-/// can run a RunOnce command at sign-in before Explorer has made its window.
-pub const SHELL_WAIT: std::time::Duration = std::time::Duration::from_secs(10);
-
-/// Asks `probe` until it answers or `wait` has passed; always at least once.
-fn await_value<T>(wait: std::time::Duration, interval: std::time::Duration, mut probe: impl FnMut() -> Option<T>) -> Option<T> {
-    let deadline = std::time::Instant::now() + wait;
-    loop {
-        if let Some(value) = probe() {
-            return Some(value);
-        }
-        let remaining = deadline.saturating_duration_since(std::time::Instant::now());
-        if remaining.is_zero() {
-            return None;
-        }
-        std::thread::sleep(interval.min(remaining));
-    }
-}
-
 /// The process that owns the desktop: Explorer in an ordinary session.
-fn desktop_shell(wait: std::time::Duration) -> Result<u32, String> {
+fn desktop_shell() -> Result<u32, String> {
     use windows::Win32::UI::WindowsAndMessaging::{GetShellWindow, GetWindowThreadProcessId};
-    let shell = await_value(wait, std::time::Duration::from_millis(250), || {
-        // SAFETY: plain query of the desktop shell window.
-        let shell = unsafe { GetShellWindow() };
-        (!shell.0.is_null()).then_some(shell)
-    })
-    .ok_or("The Windows desktop shell is not available.")?;
+    // SAFETY: plain query of the desktop shell window.
+    let shell = unsafe { GetShellWindow() };
+    if shell.0.is_null() {
+        return Err("The Windows desktop shell is not available.".into());
+    }
     let mut pid = 0u32;
     // SAFETY: valid window and out pointer.
     if unsafe { GetWindowThreadProcessId(shell, Some(&mut pid)) } == 0 {
@@ -324,14 +304,13 @@ pub fn started_by_shell() -> bool {
         }
     });
     let identity = |pid: u32| Process::open(pid).and_then(|process| process.start_time()).map(|started| (pid, started));
-    let (Some(own), Ok(shell)) = (identity(own), desktop_shell(std::time::Duration::ZERO)) else { return false };
+    let (Some(own), Ok(shell)) = (identity(own), desktop_shell()) else { return false };
     is_shell_child(own, parent.and_then(identity), shell) && !is_elevated()
 }
 
 /// Asks the desktop shell to open `executable`, so that it and its engine
 /// get the ordinary per-user view of files and not an AppData redirection
-/// this process inherited. A missing shell is looked for again for
-/// `shell_wait`. The new process gets the shell's environment, not this one's.
+/// this process inherited. The new process gets the shell's environment, not this one's.
 ///
 /// This is the documented route: the desktop's own `Shell.Application`
 /// object starts the program, as a double-click would. See "How can I launch
@@ -339,7 +318,7 @@ pub fn started_by_shell() -> bool {
 /// <https://devblogs.microsoft.com/oldnewthing/20131118-00/?p=2643>.
 /// Starting a process and naming Explorer as its parent has the same effect,
 /// but it is also how malware hides where it came from.
-pub fn open_from_shell(executable: &Path, arguments: &[String], working_directory: &Path, shell_wait: std::time::Duration) -> Result<(), String> {
+pub fn open_from_shell(executable: &Path, arguments: &[String], working_directory: &Path) -> Result<(), String> {
     use windows::core::{Interface, BSTR};
     use windows::Win32::System::Com::{CoCreateInstance, IDispatch, IServiceProvider, CLSCTX_LOCAL_SERVER};
     use windows::Win32::System::Variant::VARIANT;
@@ -353,7 +332,7 @@ pub fn open_from_shell(executable: &Path, arguments: &[String], working_director
     if parameters.encode_utf16().count() >= 32767 {
         return Err("The launch arguments are too long.".into());
     }
-    let shell_pid = desktop_shell(shell_wait)?;
+    let shell_pid = desktop_shell()?;
     let _apartment = ComApartment::enter();
     let text = |path: &Path| VARIANT::from(BSTR::from_wide(&path.as_os_str().encode_wide().collect::<Vec<u16>>()));
     let open = || -> windows::core::Result<()> {
@@ -413,6 +392,14 @@ impl Drop for SessionOwnership {
             }
         }
     }
+}
+
+/// Whether some process has this named mutex open.
+pub fn mutex_exists(name: &str) -> bool {
+    use windows::Win32::System::Threading::{OpenMutexW, SYNCHRONIZATION_SYNCHRONIZE};
+    let name = wide(name);
+    // SAFETY: valid name; the handle is closed immediately.
+    unsafe { OpenMutexW(SYNCHRONIZATION_SYNCHRONIZE, false, PCWSTR(name.as_ptr())) }.map(OwnedHandle).is_ok()
 }
 
 /// A named auto-reset event other launches use to show the running window.
@@ -748,27 +735,6 @@ mod tests {
         assert_ne!(id, random_hex_id());
     }
 
-    /// AUD-12: update recovery can start at sign-in before the shell has a
-    /// window; the lookup is repeated for a while instead of failing at once.
-    #[test]
-    fn a_late_shell_window_is_found_within_the_wait() {
-        use std::time::Duration;
-        let mut asked = 0;
-        let late = await_value(Duration::from_secs(5), Duration::from_millis(1), || {
-            asked += 1;
-            (asked == 3).then_some(asked)
-        });
-        assert_eq!(late, Some(3));
-        // An ordinary launch does not wait: one look, then the error.
-        let mut asked = 0;
-        assert_eq!(await_value(Duration::ZERO, Duration::from_millis(1), || -> Option<()> { asked += 1; None }), None);
-        assert_eq!(asked, 1);
-        let started = std::time::Instant::now();
-        let mut asked = 0;
-        assert_eq!(await_value(Duration::from_millis(40), Duration::from_millis(5), || -> Option<()> { asked += 1; None }), None);
-        assert!(asked > 1 && started.elapsed() >= Duration::from_millis(40));
-    }
-
     /// N-27: with no working directory a launch starts in the caller's
     /// instead of failing on an empty directory name.
     #[test]
@@ -807,7 +773,7 @@ mod tests {
     fn the_shell_opens_a_program() {
         let target = PathBuf::from(std::env::var_os("VINEMIX_SHELL_TARGET").expect("VINEMIX_SHELL_TARGET"));
         let arguments: Vec<String> = std::env::var("VINEMIX_SHELL_ARGUMENTS").unwrap_or_default().split('|').filter(|a| !a.is_empty()).map(str::to_owned).collect();
-        open_from_shell(&target, &arguments, target.parent().unwrap(), std::time::Duration::ZERO).unwrap();
+        open_from_shell(&target, &arguments, target.parent().unwrap()).unwrap();
     }
 
     /// N-18: the Save dialog's use of COM is handed back, so a thread that

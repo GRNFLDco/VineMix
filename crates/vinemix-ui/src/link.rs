@@ -329,7 +329,7 @@ impl EngineLink {
                 state.last_frames = frames;
             }
             state.last_poll = now;
-            if !state.has_settings_recovery() && !state.is_update_health_mode() && now - state.last_frame_advance >= 6.0 {
+            if !state.has_settings_recovery() && now - state.last_frame_advance >= 6.0 {
                 state.set_connected(false);
                 drop(state);
                 let status = io.supervisor.as_mut().map_or_else(String::new, Supervisor::recover_stalled);
@@ -361,19 +361,7 @@ impl EngineLink {
                 if self.is_stopping() {
                     return false;
                 }
-                let health = self.state().is_update_health_mode();
-                let status = if health {
-                    let mut state = self.state();
-                    if state.health_engine_start_attempted {
-                        "Checking the updated audio engine…".into()
-                    } else {
-                        state.health_engine_start_attempted = true;
-                        drop(state);
-                        io.supervisor.as_mut().map_or_else(String::new, Supervisor::ensure_started)
-                    }
-                } else {
-                    io.supervisor.as_mut().map_or_else(String::new, Supervisor::ensure_started)
-                };
+                let status = io.supervisor.as_mut().map_or_else(String::new, Supervisor::ensure_started);
                 self.state().connection_lost(status, error);
                 false
             }
@@ -707,7 +695,7 @@ impl EngineLink {
         {
             let state = self.state();
             if state.is_restarting_engine()
-                || ((state.is_preparing_update() || state.is_update_health_mode()) && !state.can_quit_after_failed_update_health())
+                || state.is_preparing_update()
                 || self.is_stopping()
             {
                 return Err("Wait for the current audio engine operation to finish before quitting.".into());
@@ -734,13 +722,6 @@ impl EngineLink {
             state.remember_quit_recovery(None);
             if state.pending_edit_count() == 0 {
                 return Ok(QuitSaveResult { saved: true, error: String::new(), pending_changes: 0 });
-            }
-            if state.is_update_health_mode() {
-                return Ok(QuitSaveResult {
-                    saved: false,
-                    error: "The update health check failed. Keep a recovery copy of these queued changes or cancel quitting; saving to the update workspace remains blocked.".into(),
-                    pending_changes: state.pending_edit_count(),
-                });
             }
             if state.is_preview() {
                 return Ok(QuitSaveResult {
@@ -991,33 +972,6 @@ impl EngineLink {
         }
         result
     }
-
-    /// Stops the candidate engine after an update health check.
-    pub fn stop_update_health(self: &Arc<Self>) -> bool {
-        if self.state().is_preview() {
-            return true;
-        }
-        self.state().set_preparing_update(true);
-        let stopped = self.stop_candidate_engine();
-        if stopped {
-            self.set_stopping();
-        } else {
-            // The engine was not stopped: polling goes on, so the window
-            // keeps showing what the engine is really doing.
-            self.state().set_preparing_update(false);
-        }
-        stopped
-    }
-
-    fn stop_candidate_engine(&self) -> bool {
-        let deadline = Instant::now() + Duration::from_secs(5);
-        let mut io = lock(&self.io);
-        let Ok(response) = self.request(&mut io, command::SHUTDOWN, None, None, Some(deadline)) else { return false };
-        let pid = self.state().snapshot().map(|s| s.engine_pid);
-        let (true, Some(pid)) = (response.ok, pid) else { return false };
-        let remaining = deadline.saturating_duration_since(Instant::now());
-        io.supervisor.as_ref().is_some_and(|s| s.wait_for_update_exit(pid, remaining).is_ok())
-    }
 }
 
 #[cfg(test)]
@@ -1050,17 +1004,6 @@ mod wait_tests {
         assert!(lost_to_newer_revision(&reply(&format!(r#"{{"ok":false,"error":"{conflict}"}}"#))), "an engine that sends no code");
         assert!(!lost_to_newer_revision(&reply(r#"{"ok":false,"error":"Configuration revision must be a nonnegative whole number."}"#)));
         assert!(!lost_to_newer_revision(&reply(r#"{"ok":false,"errorCode":"settings_write_failed","error":"The stale settings file could not be replaced."}"#)));
-    }
-
-    /// N-34: a candidate engine that could not be stopped leaves the link
-    /// polling, not held in update preparation for good.
-    #[test]
-    fn a_failed_candidate_stop_does_not_leave_the_link_preparing_an_update() {
-        // Not a preview, and no engine to answer the shutdown.
-        let link = EngineLink::preview(MixerState::new(false), Box::new(|| {}));
-        assert!(!link.stop_update_health());
-        assert!(!link.state().is_preparing_update());
-        assert!(!link.is_stopping());
     }
 
     /// AUD-24: once `shutdown` was sent for an update, abandoning the update

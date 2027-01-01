@@ -19,6 +19,7 @@ vinemix-rt.workspace = true
 vinemix-dsp.workspace = true
 vinemix-ipc = { path = "../vinemix-ipc" }
 vinemix-platform = { path = "../vinemix-platform" }
+vinemix-setup-detection = { path = "../vinemix-setup-detection" }
 serde_json.workspace = true
 
 [target.'cfg(windows)'.dependencies]

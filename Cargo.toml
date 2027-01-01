@@ -14,7 +14,7 @@ members = [
     "crates/vinemix-platform",
     "crates/vinemix-update",
     "crates/vinemix-ui",
-    "crates/vinemix-setup-helper",
+    "crates/vinemix-setup-detection",
     "crates/vinemix-oracle",
 ]
 

@@ -76,8 +76,6 @@ jobs:
           New-Item -ItemType Directory -Force -Path "$PWD/artifacts/ci-verification" | Out-Null
           & ./.tools/dotnet/dotnet.exe run --project dotnet/VineMix.UpdateCore.Tests -c Release -- --report "$PWD/artifacts/ci-verification/update-core.json"
           if ($LASTEXITCODE) { throw 'Update-core verification failed.' }
-          & ./.tools/dotnet/dotnet.exe run --project dotnet/VineMix.UpdateWorkerTests -c Release
-          if ($LASTEXITCODE) { throw 'Update-worker verification failed.' }
           ./scripts/test-update-release-tools.ps1 -EvidencePath "$PWD/artifacts/ci-verification/release-tools.json"
       - name: Verify the local activation planning and recovery logic
         # Synthetic files only. The activation tests that need an Explorer shell
@@ -117,7 +115,6 @@ jobs:
             ${{ runner.temp }}/vinemix-rust-verification/lint-stderr.txt
             ${{ runner.temp }}/vinemix-rust-verification/build-tests.txt
             ${{ runner.temp }}/vinemix-rust-verification/suites/*.txt
-            ${{ runner.temp }}/vinemix-rust-verification/interop/*.txt
             ${{ runner.temp }}/vinemix-rust-verification/tools/*.txt
             ${{ runner.temp }}/vinemix-package-activation/results.json
             ${{ runner.temp }}/vinemix-ui-activation/results.json

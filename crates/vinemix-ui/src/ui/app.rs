@@ -79,16 +79,13 @@ pub struct App {
     dismissed_processing_notice: Option<u64>,
     preview: bool,
     exit_flag: Arc<AtomicBool>,
-    exit_code: Arc<std::sync::atomic::AtomicI32>,
     /// False while an updated candidate confirms its health.
-    window_enabled: bool,
     wordmark: super::brand::Wordmark,
     startup_logo: super::brand::Wordmark,
     about_logo: super::brand::Wordmark,
     startup_at: Option<f64>,
     showed_update_check: bool,
     fade_at: Option<f64>,
-    health: Option<Receiver<crate::update::session::HealthOutcome>>,
     automation: Option<super::automation::Automation>,
     copied_text: CopiedText,
 }
@@ -99,17 +96,15 @@ pub struct Startup {
     pub preview: bool,
     pub settings_existed: bool,
     pub exit_flag: Arc<AtomicBool>,
-    pub exit_code: Arc<std::sync::atomic::AtomicI32>,
-    /// `--update-health <transaction>`: run as the update candidate.
-    pub update_health: Option<std::path::PathBuf>,
-    /// The rollback notice for `--update-reverted`.
-    pub rollback_notice: Option<String>,
-    pub repaint: Arc<dyn Fn() + Send + Sync>,
+    /// Setup or the previous standalone EXE opened this one.
+    pub after_update: bool,
+    /// What to say about an update that did not finish.
+    pub update_notice: Option<String>,
 }
 
 impl std::fmt::Debug for Startup {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("Startup").field("preview", &self.preview).field("update_health", &self.update_health).finish_non_exhaustive()
+        f.debug_struct("Startup").field("preview", &self.preview).field("after_update", &self.after_update).finish_non_exhaustive()
     }
 }
 
@@ -228,10 +223,8 @@ impl App {
             preview: true,
             settings_existed: false,
             exit_flag: Arc::new(AtomicBool::new(false)),
-            exit_code: Arc::new(std::sync::atomic::AtomicI32::new(0)),
-            update_health: None,
-            rollback_notice: None,
-            repaint: Arc::new(|| {}),
+            after_update: false,
+            update_notice: None,
         };
         Self::build(ctx, link, commands, sender, startup, super::whats_new::WhatsNew::inert())
     }
@@ -255,10 +248,9 @@ impl App {
         theme::choose(ctx, link.state().color_mode());
         let copied_text = CopiedText::default();
         ctx.add_plugin(copied_text.clone());
-        let Startup { background, preview, settings_existed: _, exit_flag, exit_code, update_health, rollback_notice, repaint } = startup;
-        let special = update_health.is_some() || rollback_notice.is_some();
+        let Startup { background, preview, settings_existed: _, exit_flag, after_update, update_notice } = startup;
+        let special = after_update || update_notice.is_some();
         let cold_start = !preview && !background && !special;
-        let health = update_health.map(|transaction| crate::update::session::observe_candidate(Arc::clone(&link), transaction, repaint));
         let mut app = Self {
             link,
             canvas: Canvas::default(),
@@ -292,50 +284,19 @@ impl App {
             },
             preview,
             exit_flag,
-            exit_code,
-            window_enabled: health.is_none(),
             wordmark: super::brand::Wordmark::default(),
             startup_logo: super::brand::Wordmark::default(),
             about_logo: super::brand::Wordmark::default(),
             startup_at: cold_start.then(seconds),
             showed_update_check: false,
             fade_at: None,
-            health,
             automation: super::automation::Automation::from_environment(),
             copied_text,
         };
-        if let Some(notice) = rollback_notice {
+        if let Some(notice) = update_notice {
             app.message(&notice, true);
         }
         app
-    }
-
-    /// Applies the update candidate's health result.
-    fn poll_update_health(&mut self, ctx: &egui::Context) {
-        let Some(receiver) = &self.health else { return };
-        let Ok(outcome) = receiver.try_recv() else { return };
-        self.health = None;
-        match outcome {
-            crate::update::session::HealthOutcome::Healthy => {
-                self.link.state().set_update_health_mode(false);
-                self.window_enabled = true;
-                self.message(&format!("VineMix updated to {}. Your workspace is ready.", vinemix_platform::release::DISPLAY_VERSION), false);
-            }
-            crate::update::session::HealthOutcome::Failed { stopped: true, .. } => {
-                self.quitting = true;
-                self.allow_close = true;
-                self.exit_code.store(1, Ordering::Release);
-                self.link.detach();
-                self.exit_flag.store(true, Ordering::Release);
-                ctx.send_viewport_cmd(egui::ViewportCommand::Close);
-            }
-            crate::update::session::HealthOutcome::Failed { stopped: false, message } => {
-                self.link.state().allow_quit_after_failed_update_health();
-                self.show_window(ctx);
-                self.window_enabled = true;
-                self.message(&format!("The update needs recovery. Quit VineMix from its tray menu, then reopen it to recover. {message}"), true);
-            }
-        }
     }
 
     fn mixer(&self) -> std::sync::MutexGuard<'_, MixerState> {
@@ -403,12 +364,6 @@ impl App {
             self.message("VineMix is installing an update and will close by itself in a moment. Quit is not needed.", false);
             self.show_window(ctx);
             return;
-        }
-        {
-            let mixer = self.link.state();
-            if mixer.is_update_health_mode() && !mixer.can_quit_after_failed_update_health() {
-                return;
-            }
         }
         if self.canvas.has_active_gesture() {
             self.message("Finish moving or connecting the node before quitting.", true);
@@ -1197,9 +1152,6 @@ impl App {
 
     /// Shortcuts that work anywhere in the window.
     fn window_shortcuts(&mut self, ctx: &egui::Context) {
-        if !self.window_enabled {
-            return;
-        }
         // A text field keeps these keys for its own editing.
         let text_focused = ctx.text_edit_focused();
         let (ctrl_f, f1, undo, redo, escape) = ctx.input(|i| {
@@ -1576,7 +1528,6 @@ impl eframe::App for App {
 
     fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         self.copy_text_to_windows();
-        self.poll_update_health(ctx);
         if self.automation.as_ref().is_some_and(|a| a.dump_requested) {
             let dump = self.automation_dump();
             if let Some(automation) = self.automation.as_mut() {
@@ -1688,10 +1639,6 @@ impl eframe::App for App {
         }
         ui.painter().rect_filled(full, 0.0, theme::window());
         self.apply_minimum_size(&ctx);
-        // The whole window stays inert while an update candidate is checked.
-        if !self.window_enabled {
-            ui.disable();
-        }
         let inner = Rect::from_min_max(Pos2::new(full.left() + 4.0, full.top()), Pos2::new(full.right() - 4.0, full.bottom() - 4.0));
         let title = Rect::from_min_size(inner.min, Vec2::new(inner.width(), TITLE_BAR_HEIGHT));
         // Sync the footer with model warnings.

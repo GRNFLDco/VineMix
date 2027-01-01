@@ -1,16 +1,15 @@
-//! Housekeeping for finished update files. Before this, every update left
-//! its transaction folder (a copy of the application and the package) and
-//! its download behind for good.
+//! Housekeeping for update files: downloads nothing refers to any more, the
+//! standalone EXE an update replaced, and the transaction folders (a copy of
+//! the application and the package) that the 0.5 to 0.7.1 updater left.
 //!
-//! Nothing a running or resumable update needs is a candidate: an unfinished
-//! or unreadable transaction, one that still owes its recovery clean-up, the
-//! download a restart offer points to, and anything recent are all kept.
+//! Kept: an unfinished or unreadable old transaction, because it can hold a
+//! backup of the workspace, the download a restart offer points to, and
+//! anything recent.
 
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
 
 use super::files;
-use super::model::Journal;
 
 /// How long a finished update is kept for a problem report. The most recent
 /// finished update is kept whatever its age.
@@ -63,18 +62,20 @@ pub(crate) fn remove(directory: &Path, root: &Path) -> bool {
     true
 }
 
+/// The `phase` numbers of a completed, rolled back or cancelled transaction.
+const FINISHED: [i64; 3] = [9, 11, 12];
+
 /// When a transaction finished, or `None` for one that is unfinished,
-/// unreadable or still owes its recovery clean-up. Startup recovery treats
-/// those as pending or as needing manual repair: they are never removed.
+/// unreadable or still owes its recovery clean-up.
 fn finished_at(directory: &Path) -> Option<SystemTime> {
     files::require_private(directory).ok()?;
     let journal_path = directory.join("journal.json");
     files::require_private(&journal_path).ok()?;
-    let journal: Journal = files::read_json(&journal_path, 8 * 1024 * 1024).ok()?;
-    if !journal.phase.terminal() {
+    let journal: serde_json::Value = files::read_json(&journal_path, 8 * 1024 * 1024).ok()?;
+    if !journal.get("phase").and_then(serde_json::Value::as_i64).is_some_and(|phase| FINISHED.contains(&phase)) {
         return None;
     }
-    // A retained RunOnce command re-enters this folder's worker for it.
+    // Its own sign-in entry may still run from this folder.
     let receipt = directory.join("recovery-cleanup.json");
     if receipt.exists() {
         let receipt: serde_json::Value = files::read_json(&receipt, 64 * 1024).ok()?;
@@ -140,12 +141,11 @@ pub fn downloads(root: &Path, age: Duration, now: SystemTime) -> usize {
 /// Run once in an ordinary session after the engine has connected, off the
 /// interface thread. Every failure leaves the files where they are.
 pub fn after_healthy_start() {
-    // An update or its recovery owns these folders while it runs.
-    if super::windows::update_in_progress().unwrap_or(true) {
-        return;
-    }
     let now = SystemTime::now();
-    let root = super::transaction::root();
+    if crate::runtime::standalone() && let Ok(application) = std::env::current_exe() {
+        let _ = std::fs::remove_file(super::session::previous_standalone(&application));
+    }
+    let root = super::session::root();
     if root.is_dir() && files::require_private(&root).is_ok() {
         transactions(&root, HISTORY, now);
         downloads(&root, ABANDONED, now);
@@ -156,7 +156,6 @@ pub fn after_healthy_start() {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::update::model::Phase;
 
     const DAY: Duration = Duration::from_secs(24 * 3600);
 
@@ -170,11 +169,11 @@ mod tests {
         files::set_modified(path, SystemTime::now() - by).unwrap();
     }
 
-    fn transaction(root: &Path, phase: Phase, days: u32) -> PathBuf {
+    fn transaction(root: &Path, phase: i64, days: u32) -> PathBuf {
         let directory = root.join(crate::platform::random_hex_id());
         files::create_private_directory(&directory).unwrap();
         files::write_bytes(&directory.join("worker.exe"), b"a copy of the application").unwrap();
-        files::write_json(&directory.join("journal.json"), &Journal { phase, ..Journal::default() }).unwrap();
+        files::write_json(&directory.join("journal.json"), &serde_json::json!({"formatVersion": 1, "phase": phase})).unwrap();
         age(&directory.join("journal.json"), DAY * days);
         directory
     }
@@ -184,22 +183,22 @@ mod tests {
     #[test]
     fn old_finished_transactions_are_removed_and_pending_ones_never() {
         let root = root("transactions");
-        let completed = transaction(&root, Phase::Completed, 90);
-        let rolled_back = transaction(&root, Phase::RolledBack, 60);
-        let cancelled = transaction(&root, Phase::Cancelled, 45);
-        let latest = transaction(&root, Phase::Completed, 40);
-        let recent = transaction(&root, Phase::Completed, 41);
-        let pending: Vec<PathBuf> = [Phase::Prepared, Phase::Committed, Phase::Applying, Phase::AwaitingHealth, Phase::RollingBack, Phase::RecoveryRequired]
+        let completed = transaction(&root, 9, 90);
+        let rolled_back = transaction(&root, 11, 60);
+        let cancelled = transaction(&root, 12, 45);
+        let latest = transaction(&root, 9, 40);
+        let recent = transaction(&root, 9, 41);
+        let pending: Vec<PathBuf> = [0, 2, 5, 7, 10, 13]
             .into_iter()
             .map(|phase| transaction(&root, phase, 400))
             .collect();
-        let unreadable = transaction(&root, Phase::Completed, 400);
+        let unreadable = transaction(&root, 9, 400);
         std::fs::remove_file(unreadable.join("journal.json")).unwrap();
         files::write_bytes(&unreadable.join("journal.json"), b"{ not a journal").unwrap();
         age(&unreadable.join("journal.json"), DAY * 400);
-        let owes_cleanup = transaction(&root, Phase::Completed, 400);
+        let owes_cleanup = transaction(&root, 9, 400);
         files::write_json(&owes_cleanup.join("recovery-cleanup.json"), &serde_json::json!({"pending": true})).unwrap();
-        let cleaned = transaction(&root, Phase::Completed, 400);
+        let cleaned = transaction(&root, 9, 400);
         files::write_json(&cleaned.join("recovery-cleanup.json"), &serde_json::json!({"pending": false})).unwrap();
         let abandoned = root.join(format!(".preparing-{}", crate::platform::random_hex_id()));
         let preparing = root.join(format!(".preparing-{}", crate::platform::random_hex_id()));

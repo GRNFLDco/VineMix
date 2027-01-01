@@ -176,7 +176,7 @@ pub fn show_about(ui: &mut Ui, area: Rect, state: &mut AboutState, wordmark: &mu
             }
             if details {
                 ui.add_space(space::S);
-                let built = option_env!("VINEMIX_BUILD_TIMESTAMP").and_then(crate::update::model::UtcTime::parse).map(|t| t.local_date());
+                let built = option_env!("VINEMIX_BUILD_TIMESTAMP").and_then(crate::update::time::UtcTime::parse).map(|t| t.local_date());
                 let rust = option_env!("VINEMIX_RUSTC_VERSION").map(|v| v.split_whitespace().next().unwrap_or(v).to_owned());
                 let mut rows = vec![
                     ("Revision", short_revision().unwrap_or_else(|| "Not recorded".into()), option_env!("VINEMIX_SOURCE_REVISION")),

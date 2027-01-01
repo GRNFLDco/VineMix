@@ -51,13 +51,13 @@ manually supplied build or a planned key rotation signed by a still-trusted key.
 Preparation checks package names, embedded product/version metadata, receipt
 lengths/hashes, matching source snapshots, and current checkout identity. It
 copies the two verified packages into a fresh output directory and creates
-`VineMix-<version>-Updates.json` with an RSA-PSS/SHA-256 signature over the exact
+`VineMix-<version>-Update-v2.json` with an RSA-PSS/SHA-256 signature over the exact
 UTF-8 manifest bytes, stored as Base64 in the envelope. The actual updater parser verifies that envelope.
 The fourth output, `preparation-receipt.json`, contains sanitized local provenance;
 it is not a release asset. A source change during preparation invalidates the
 output metadata, and the candidates must be rebuilt.
 
-Publish the two canonical `.exe` files, the matching `Updates.json`, a matching
+Publish the two canonical `.exe` files, the matching `Update-v2.json`, a matching
 source ZIP and `SHA256SUMS.txt` together on the same `v<version>` release.
 Checksums must cover the two executables, signed update metadata and source ZIP. Mark prereleases consistently with their semantic version. Upload and
 publication are separate release operations. Review archive contents, notices,

@@ -332,7 +332,8 @@ pub fn read_application(install_directory: Option<&Path>) -> Result<ApplicationR
     match processes_named(&["VineMix.exe", "VineMix.Engine.exe", "AudioMixer.exe", "AudioMixer.Engine.exe"]) {
         Err(()) => succeeded = false,
         Ok(pids) => {
-            for pid in pids {
+            // Setup runs this check from `VineMix.Engine.exe` itself.
+            for pid in pids.into_iter().filter(|pid| *pid != std::process::id()) {
                 // SAFETY: plain open; closed by Handle.
                 let handle = match unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid) } {
                     Ok(handle) => Handle(handle),

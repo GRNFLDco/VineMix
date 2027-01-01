@@ -1,8 +1,8 @@
 <#
 .SYNOPSIS
 Qualifies the Rust VineMix candidate: the pinned toolchain and target, a lint
-gate, every test suite against its expected counts, the C/C++ parity oracle
-and the update-record cross-check with the 0.5 serializer.
+gate, every test suite against its expected counts and the C/C++ parity
+oracle.
 
 .DESCRIPTION
 Windows PowerShell 5.1 and PowerShell 7 compatible.
@@ -11,13 +11,10 @@ A run qualifies only if nothing was skipped. Each test target runs on its own
 and must print exactly one result; its passed count is checked against
 tools\rust-test-expectations.json, every ignored test must be accounted for
 there by name, and a suite that disappears or appears unlisted fails the run.
-Missing parity reference sources fail the build (VINEMIX_REQUIRE_ORACLE), and
-the two cross-language update tests run for real against records written by
-the 0.5 C# serializer (dotnet\VineMix.UpdateWorkerTests). A 0.5 installation
-that updates to the Rust app hands over through those records.
+Missing parity reference sources fail the build (VINEMIX_REQUIRE_ORACLE).
 
-The -Skip*/-Allow* switches exist for developer machines without the .NET SDK
-or the reference sources. A run that uses one is reported as a developer run,
+The -Skip*/-Allow* switches exist for developer machines without the
+reference sources. A run that uses one is reported as a developer run,
 never as a qualification.
 
 Everything runs on synthetic data: no audio endpoint is opened, no personal
@@ -32,9 +29,7 @@ param(
     # Never touch the network (all crates must already be in Cargo's cache).
     [switch]$Offline,
     [switch]$SkipLint,
-    [switch]$SkipSerializerInterop,
     [switch]$AllowMissingReferenceSources,
-    [string]$DotnetPath = '',
     # Prints the observed suites as an expectations skeleton and stops.
     [switch]$PrintObserved
 )
@@ -55,10 +50,10 @@ $problems = New-Object Collections.Generic.List[string]
 $skipped = New-Object Collections.Generic.List[string]
 $steps = New-Object Collections.Generic.List[object]
 $suites = @{}
-$lint = $null; $interop = $null; $documentation = $null; $source = $null; $toolchain = $null
+$lint = $null; $documentation = $null; $source = $null; $toolchain = $null
 $oldPath = $env:PATH
 $oldEnvironment = @{}
-foreach ($name in @('VINEMIX_REQUIRE_ORACLE', 'VINEMIX_INTEROP_DIR', 'CARGO_NET_OFFLINE', 'VINEMIX_WINDRES')) { $oldEnvironment[$name] = [Environment]::GetEnvironmentVariable($name) }
+foreach ($name in @('VINEMIX_REQUIRE_ORACLE', 'CARGO_NET_OFFLINE', 'VINEMIX_WINDRES')) { $oldEnvironment[$name] = [Environment]::GetEnvironmentVariable($name) }
 
 function Save-Log([string]$Name, $Run) {
     $path = Join-Path $results $Name
@@ -83,7 +78,6 @@ try {
         Remove-Item Env:VINEMIX_REQUIRE_ORACLE -ErrorAction SilentlyContinue
         $skipped.Add('Parity oracle requirement (-AllowMissingReferenceSources)')
     } else { $env:VINEMIX_REQUIRE_ORACLE = '1' }
-    Remove-Item Env:VINEMIX_INTEROP_DIR -ErrorAction SilentlyContinue
 
     Invoke-Step 'Verification tool self-tests' {
         # The gate itself must reject injected failures before it is trusted.
@@ -172,39 +166,6 @@ try {
         $script:documentation = [ordered]@{ exitCode = $run.ExitCode; passed = $observed.passed; failed = $observed.failed; ignored = $observed.ignored }
         if ($run.ExitCode -ne 0 -or $observed.failed -gt 0) { throw 'A documentation test failed. See doc-tests.txt.' }
     }
-    if ($SkipSerializerInterop) { $skipped.Add('0.5 serializer cross-check (-SkipSerializerInterop)') } else {
-        Invoke-Step '0.5 serializer cross-check' {
-            if (-not $DotnetPath) { $DotnetPath = Join-Path $project '.tools\dotnet\dotnet.exe' }
-            if (-not (Test-Path -LiteralPath $DotnetPath -PathType Leaf)) { throw 'The pinned .NET SDK is missing (scripts\bootstrap-tools.ps1). Qualification needs the 0.5 serializer; -SkipSerializerInterop makes this a developer run.' }
-            $exchange = Join-Path $results 'interop\exchange'
-            $binaries = Join-Path $results 'interop\bin'
-            $null = New-Item -ItemType Directory -Force -Path $exchange
-            $oldRoot = $env:DOTNET_ROOT
-            try {
-                $env:DOTNET_ROOT = Split-Path -Parent ([IO.Path]::GetFullPath($DotnetPath))
-                $run = Invoke-RecordedProcess $DotnetPath @('build', (Join-Path $project 'dotnet\VineMix.UpdateWorkerTests\VineMix.UpdateWorkerTests.csproj'), '-c', 'Release', '--nologo', '-v', 'q',
-                    ('-p:VineMixBuildCacheRoot=' + (Join-Path $results 'interop\cache')), '-o', $binaries) $project
-                Save-Log 'interop\build.txt' $run
-                if ($run.ExitCode -ne 0) { throw 'The 0.5 update worker tests did not build.' }
-                $tool = Join-Path $binaries 'VineMix.UpdateWorkerTests.exe'
-                $write = Invoke-RecordedProcess $tool @('--serializer-interop-write', $exchange) $project
-                Save-Log 'interop\write.txt' $write
-                if ($write.ExitCode -ne 0 -or -not (@($write.Output) -match '^PASS: ')) { throw 'The 0.5 serializer could not write its records.' }
-                $env:VINEMIX_INTEROP_DIR = $exchange
-                $rust = Invoke-RecordedProcess 'cargo' (@('test') + $common + @('-p', 'vinemix-ui', '--lib', 'update::tests::interop', '--', '--ignored')) $project
-                Remove-Item Env:VINEMIX_INTEROP_DIR -ErrorAction SilentlyContinue
-                Save-Log 'interop\rust.txt' $rust
-                $observed = ConvertFrom-RustTestOutput $rust.Output
-                if ($rust.ExitCode -ne 0 -or $observed.resultLines -ne 1 -or $observed.passed -ne 2 -or $observed.failed -ne 0 -or $observed.ignored -ne 0) {
-                    throw ('The Rust side must run exactly its two cross-language tests; it passed ' + $observed.passed + ', failed ' + $observed.failed + ', ignored ' + $observed.ignored + '.')
-                }
-                $read = Invoke-RecordedProcess $tool @('--serializer-interop-read', $exchange) $project
-                Save-Log 'interop\read.txt' $read
-                if ($read.ExitCode -ne 0 -or -not (@($read.Output) -match '^PASS: ')) { throw 'The 0.5 reader rejected a record written by the Rust serializer.' }
-                $script:interop = [ordered]@{ rustTestsPassed = $observed.passed; legacyWrite = (@($write.Output) -match '^PASS: ')[0]; legacyRead = (@($read.Output) -match '^PASS: ')[0] }
-            } finally { $env:DOTNET_ROOT = $oldRoot; Remove-Item Env:VINEMIX_INTEROP_DIR -ErrorAction SilentlyContinue }
-        }
-    }
 } catch {
     $problems.Add('Verification could not complete: ' + $_.Exception.Message)
 } finally {
@@ -234,7 +195,7 @@ $report = [ordered]@{
     qualification = ($passed -and $skipped.Count -eq 0)
     startedUtc = $started.ToString('o')
     finishedUtc = [DateTime]::UtcNow.ToString('o')
-    scope = 'Rust workspace: pinned toolchain and target, lint gate, every test target with expected counts, C/C++ parity oracle, 0.5 update-serializer cross-check. Synthetic data only: no audio endpoint, personal settings, application session, installer or published release. Physical devices, installed upgrades, listening and assistive technology are outside this script.'
+    scope = 'Rust workspace: pinned toolchain and target, lint gate, every test target with expected counts, C/C++ parity oracle. Synthetic data only: no audio endpoint, personal settings, application session, installer or published release. Physical devices, installed upgrades, listening and assistive technology are outside this script.'
     source = $(if ($source) { [ordered]@{ gitHead = $source.gitHead; gitDirty = $source.gitDirty; inputsDirty = $source.inputsDirty; sourceSnapshotSha256 = $source.sourceSnapshotSha256; fileCount = $source.fileCount } } else { $null })
     toolchain = $(if ($toolchain) { [ordered]@{ target = $toolchain.target; rustRelease = $toolchain.rustRelease; rustc = $toolchain.rustc; cargo = $toolchain.cargo; rustHost = $toolchain.rustHost; llvmMingw = $toolchain.llvmMingw; clang = $toolchain.clang } } else { $null })
     offline = [bool]$Offline
@@ -244,7 +205,6 @@ $report = [ordered]@{
     testsIgnored = $totalIgnored
     suites = $suiteReport
     documentationTests = $documentation
-    serializerInterop = $interop
     skipped = $skipped.ToArray()
     problems = $problems.ToArray()
 }

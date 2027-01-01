@@ -1,15 +1,16 @@
-//! `VineMix.SetupHelper.exe` (a port of the retired C# helper): read-only
-//! detection for Setup. It never installs or removes drivers, changes
-//! devices, terminates processes or changes settings; it writes only the
-//! requested INI report.
+//! Read-only detection for Setup, run as `VineMix.Engine.exe --setup-detect`.
+//! It never installs or removes drivers, changes devices, terminates
+//! processes or changes settings; it writes only the requested INI report.
 //!
 //! ```text
-//! VineMix.SetupHelper.exe detect --output <file> [--install-dir <directory>]
-//! VineMix.SetupHelper.exe --self-test
+//! VineMix.Engine.exe --setup-detect --output <file> [--install-dir <directory>]
+//! VineMix.Engine.exe --setup-self-test
 //! ```
 //!
 //! Exit codes: 0 complete detection, 2 conservative partial detection (the
 //! INI is still written), 1 invalid arguments or a failed report.
+//!
+//! Until 0.7.1 this was a program of its own, `VineMix.SetupHelper.exe`.
 
 #![cfg(windows)]
 
@@ -23,7 +24,7 @@ use std::process::ExitCode;
 use policy::{DriverFamily, DriverResult};
 
 fn usage() -> ExitCode {
-    eprintln!("Usage: VineMix.SetupHelper detect --output <file> [--install-dir <directory>] | --self-test");
+    eprintln!("Usage: VineMix.Engine --setup-detect --output <file> [--install-dir <directory>]");
     ExitCode::from(1)
 }
 
@@ -52,18 +53,22 @@ fn write_driver(text: &mut String, section: &str, result: &DriverResult) {
     write(text, "Version", &result.version);
 }
 
+/// Checks the detection and path rules against made-up evidence.
+pub fn self_test() -> ExitCode {
+    finish(policy::self_tests().map(|checks| {
+        println!("PASS: {checks} setup detection checks. No devices or running processes changed.");
+        ExitCode::SUCCESS
+    }))
+}
+
+/// Writes the report `arguments` ask for.
+pub fn detect(arguments: &[String]) -> ExitCode {
+    finish(run(arguments))
+}
+
 fn run(arguments: &[String]) -> Result<ExitCode, String> {
-    if arguments == ["--self-test"] {
-        return policy::self_tests().map(|checks| {
-            println!("PASS: {checks} setup detection checks. No devices or running processes changed.");
-            ExitCode::SUCCESS
-        });
-    }
-    if arguments.first().map(String::as_str) != Some("detect") {
-        return Ok(usage());
-    }
     let (mut output, mut install_directory): (Option<PathBuf>, Option<PathBuf>) = (None, None);
-    let mut index = 1;
+    let mut index = 0;
     while index < arguments.len() {
         if index + 1 >= arguments.len() {
             return Ok(usage());
@@ -120,9 +125,8 @@ fn write_report(destination: &std::path::Path, text: &str) -> std::io::Result<()
     written
 }
 
-fn main() -> ExitCode {
-    let arguments: Vec<String> = std::env::args().skip(1).collect();
-    match run(&arguments) {
+fn finish(result: Result<ExitCode, String>) -> ExitCode {
+    match result {
         Ok(code) => code,
         Err(error) => {
             // A detection failure must never become permission to install a second driver.
@@ -140,7 +144,7 @@ mod tests {
     /// written through nor removed, and no report is produced from it.
     #[test]
     fn the_report_never_writes_through_an_existing_temporary_file() {
-        let directory = std::env::temp_dir().join(format!("vinemix-setup-helper-report-{}", std::process::id()));
+        let directory = std::env::temp_dir().join(format!("vinemix-setup-detection-report-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&directory);
         std::fs::create_dir_all(&directory).unwrap();
         let destination = directory.join("detect.ini");

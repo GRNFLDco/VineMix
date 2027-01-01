@@ -96,15 +96,15 @@ fn stamp_path(root: &std::path::Path) -> std::path::PathBuf {
     root.join("last-successful-check.txt")
 }
 
-fn read_stamp(root: &std::path::Path) -> Option<crate::update::model::UtcTime> {
+fn read_stamp(root: &std::path::Path) -> Option<crate::update::time::UtcTime> {
     let text = std::fs::read_to_string(stamp_path(root)).ok()?;
-    crate::update::model::UtcTime::parse(text.trim())
+    crate::update::time::UtcTime::parse(text.trim())
 }
 
 fn write_stamp(root: &std::path::Path) {
     // Keep the in-memory daily cadence when storage is unavailable.
     if crate::update::files::create_private_directory(root).is_ok() {
-        let _ = std::fs::write(stamp_path(root), crate::update::model::UtcTime::now().format());
+        let _ = std::fs::write(stamp_path(root), crate::update::time::UtcTime::now().format());
     }
 }
 
@@ -220,7 +220,7 @@ impl UpdatesUi {
             (format!("VineMix {version} is available"), "View update")
         } else if self.checking() {
             ("Checking for updates…".into(), "View")
-        } else if let Some(time) = self.last_check.as_deref().and_then(crate::update::model::UtcTime::parse) {
+        } else if let Some(time) = self.last_check.as_deref().and_then(crate::update::time::UtcTime::parse) {
             (format!("Last checked {}", time.local_when()), "Check again")
         } else {
             ("Not checked yet".into(), "Check for updates")
@@ -388,7 +388,7 @@ impl UpdatesUi {
         if enabled && !matches!(self.job, Some(Job::Restore(_))) && self.next_automatic.is_some_and(|t| Instant::now() >= t) {
             if std::mem::take(&mut self.respect_stamp) {
                 if let Some(last) = read_stamp(&updates_root()) {
-                    let age = (crate::update::model::UtcTime::now().0 - last.0) / 10_000_000;
+                    let age = (crate::update::time::UtcTime::now().0 - last.0) / 10_000_000;
                     // Future timestamps cannot defer checking after a clock change.
                     if (0..DAILY.as_secs() as i64).contains(&age) {
                         self.next_automatic = Some(Instant::now() + DAILY - Duration::from_secs(age as u64));
@@ -433,7 +433,7 @@ impl UpdatesUi {
                     let found = matches!(result, Ok(CheckResult::Available(_)));
                     let previous = self.offer.as_ref().map(|o| o.envelope_sha256.clone());
                     if matches!(&result, Err(Failure::RateLimited(_))) && crate::update::files::create_private_directory(&updates_root()).is_ok() {
-                        let retry = crate::update::model::UtcTime::now().plus_seconds(RETRY.as_secs() as i64);
+                        let retry = crate::update::time::UtcTime::now().plus_seconds(RETRY.as_secs() as i64);
                         let _ = crate::update::files::write_json(&updates_root().join("retry-after.json"), &retry);
                     }
                     self.record_check(result, automatic, enabled, &updates_root());
@@ -508,8 +508,8 @@ impl UpdatesUi {
         let cold_start = enabled && std::mem::take(&mut self.cold_start);
         self.respect_stamp = enabled && !cold_start;
         self.next_automatic = enabled.then(|| Instant::now() + if cold_start { Duration::ZERO } else { Duration::from_secs(30) });
-        if enabled && let Ok(retry) = crate::update::files::read_json::<crate::update::model::UtcTime>(&root.join("retry-after.json"), 256) {
-            let remaining = (retry.0.saturating_sub(crate::update::model::UtcTime::now().0)) / 10_000_000;
+        if enabled && let Ok(retry) = crate::update::files::read_json::<crate::update::time::UtcTime>(&root.join("retry-after.json"), 256) {
+            let remaining = (retry.0.saturating_sub(crate::update::time::UtcTime::now().0)) / 10_000_000;
             if (1..=RETRY.as_secs() as i64).contains(&remaining) {
                 self.next_automatic = Some(Instant::now() + Duration::from_secs(remaining as u64));
                 self.respect_stamp = false;
@@ -523,7 +523,7 @@ impl UpdatesUi {
     /// daily schedule.
     fn record_check(&mut self, result: Result<CheckResult, Failure>, automatic: bool, enabled: bool, root: &std::path::Path) {
         if result.is_ok() {
-            self.last_check = Some(crate::update::model::UtcTime::now().format());
+            self.last_check = Some(crate::update::time::UtcTime::now().format());
         }
         if self.finish_check(result, automatic, enabled) {
             write_stamp(root);
@@ -614,7 +614,7 @@ impl UpdatesUi {
             |ui| {
                 dialog::heading(ui, "Updates");
                 dialog::subtitle(ui, &format!("Installed · {}", vinemix_platform::release::DISPLAY_VERSION));
-                if let Some(time) = self.last_check.as_deref().and_then(crate::update::model::UtcTime::parse) {
+                if let Some(time) = self.last_check.as_deref().and_then(crate::update::time::UtcTime::parse) {
                     dialog::text(ui, &format!("Last checked {}", time.local_when()), theme::font_size::CAPTION, Weight::Regular, theme::muted(), None);
                 }
                 ui.add_space(theme::space::XL);

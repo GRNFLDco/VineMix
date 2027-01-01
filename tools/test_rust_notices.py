@@ -228,7 +228,7 @@ class NoticeTests(unittest.TestCase):
     def test_check_mode_detects_a_stale_file_and_writes_nothing(self):
         self.fixture.add("plain", "MIT", {"LICENSE": MIT_TEXT})
         notices.ROOTS[:] = ["app"]
-        self.addCleanup(lambda: notices.ROOTS.__setitem__(slice(None), ["vinemix-ui", "vinemix-engine", "vinemix-setup-helper"]))
+        self.addCleanup(lambda: notices.ROOTS.__setitem__(slice(None), ["vinemix-ui", "vinemix-engine"]))
         metadata = os.path.join(self.fixture.root, "metadata.json")
         with open(metadata, "w", encoding="utf-8") as handle:
             json.dump(self.fixture.metadata(), handle)
@@ -247,7 +247,7 @@ class NoticeTests(unittest.TestCase):
     def test_unresolved_licences_write_nothing(self):
         self.fixture.add("apache-only", "Apache-2.0")
         notices.ROOTS[:] = ["app"]
-        self.addCleanup(lambda: notices.ROOTS.__setitem__(slice(None), ["vinemix-ui", "vinemix-engine", "vinemix-setup-helper"]))
+        self.addCleanup(lambda: notices.ROOTS.__setitem__(slice(None), ["vinemix-ui", "vinemix-engine"]))
         metadata = os.path.join(self.fixture.root, "metadata.json")
         with open(metadata, "w", encoding="utf-8") as handle:
             json.dump(self.fixture.metadata(), handle)

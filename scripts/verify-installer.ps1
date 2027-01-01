@@ -384,10 +384,10 @@ try {
     }
 
     $uninstaller = $uninstallers[0].FullName
-    # Without its helper the uninstaller cannot look for a running copy. It must
+    # Without the engine, which does the check, the uninstaller cannot look for a running copy. It must
     # refuse, log why and exit by itself: /SUPPRESSMSGBOXES is left out here to
     # prove that a silent uninstall never waits on a message.
-    $setupHelper = [IO.Path]::GetFullPath((Join-Path $payloadDirectory 'SetupSupport\VineMix.SetupHelper.exe'))
+    $setupHelper = [IO.Path]::GetFullPath((Join-Path $payloadDirectory 'VineMix.Engine.exe'))
     $heldHelper = $setupHelper + '.held'
     Require ((Is-Within $setupHelper $evidence) -and (Is-Within $heldHelper $evidence)) 'The withheld setup helper stays inside this test destination.'
     $setupHelperHash = File-Hash $setupHelper

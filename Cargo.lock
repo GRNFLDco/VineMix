@@ -2725,6 +2725,7 @@ dependencies = [
  "vinemix-model",
  "vinemix-platform",
  "vinemix-rt",
+ "vinemix-setup-detection",
  "vinemix-wasapi",
  "windows",
 ]
@@ -2773,7 +2774,7 @@ name = "vinemix-rt"
 version = "0.7.1"
 
 [[package]]
-name = "vinemix-setup-helper"
+name = "vinemix-setup-detection"
 version = "0.7.1"
 dependencies = [
  "vinemix-platform",
