@@ -16,8 +16,10 @@ download updates** is on.
 | **0.6.1** | [Release notes](releases/0.6.1.md) | Device visibility filters inside Settings and an unobstructed minimap. |
 | **0.6.0** | [Release notes](releases/0.6.0.md) | The desktop, audio engine and standalone launcher move to Rust. |
 
-Downloads for versions before 0.7.0 are retired, and their notes are kept here
-for reference. To move from one of them, follow
+Downloads for versions before 0.7.2 are retired, and their notes are kept here
+for reference. 0.7.0 and 0.7.1 were withdrawn on 1 January 2027, because 0.7.0
+went on offering 0.7.1 through the old updater ([ISSUE-075](KNOWN_ISSUES.md#issue-075)).
+To move from 0.6.3 or earlier, follow
 [upgrading from 0.6.3 or earlier](INSTALLATION_AND_UPDATES.md#upgrading-from-063-or-earlier).
 
 Each release includes `SHA256SUMS.txt` and signed

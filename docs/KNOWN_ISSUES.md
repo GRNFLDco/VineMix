@@ -40,6 +40,7 @@ Use stable issue IDs when adding evidence. A version beside a fix identifies the
 - No update record can keep VineMix from starting. If an update did not finish, VineMix opens and says so once.
 - Setup removes a sign-in entry left by an interrupted older update.
 - 0.7.2 publishes its update file under a new name, so 0.7.1 and earlier do not offer it and do not run their old updater. They report that the newer release has no update file they can use.
+- The 0.7.0 and 0.7.1 downloads were withdrawn on 1 January 2027. Until then, 0.7.0 still offered 0.7.1 through the old updater.
 
 **Checked.** On 1 January 2027 the release Setup was started on the affected computer with the updater's own options while 0.7.1 was open. It waited, installed 0.7.2 and opened it again about three seconds after 0.7.1 closed. Settings, sign-in entry and shortcut were unchanged and Defender reported nothing. The download step inside VineMix was not part of that check: the first complete update from **Settings** needs the release after 0.7.2.
 
