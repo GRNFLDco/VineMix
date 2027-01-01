@@ -27,8 +27,9 @@ and the upgraded app passed its smoke check.
 After publication on 31 December 2026, the 0.7.1 downloads matched the staged files
 by SHA-256. The update code found 0.7.1 and verified its signature when given
 version 0.7.0, and reported 0.7.1 as up to date. A complete update from inside an
-installed 0.7.0 is now possible and has not been run. One VirusTotal engine flagged each
-package; see [ISSUE-074](docs/KNOWN_ISSUES.md#issue-074).
+installed 0.7.0 is now possible and has not been run. On 31 December one VirusTotal
+engine flagged each package. Microsoft has since removed its detection of the standalone
+EXE; see [ISSUE-074](docs/KNOWN_ISSUES.md#issue-074).
 
 For 0.7.0, all 629 qualifying Rust tests passed on the release commit `268031e`,
 with 22 expected ignores across 32 suites. The lint gate, the parity comparisons

@@ -6,7 +6,7 @@ Reviewed 31 December 2026 for 0.7.1, which keeps the audio code of 0.6.3. The de
 
 | Area | Current evidence | Next check |
 | --- | --- | --- |
-| Standalone detection [ISSUE-074](#issue-074) | Microsoft's engine on VirusTotal flagged the published standalone EXE of 0.7.0 and 0.7.1. Defender on one computer flagged neither. | Report the 0.7.1 file to Microsoft. |
+| VirusTotal detections [ISSUE-074](#issue-074) | Microsoft reviewed the 0.7.1 standalone EXE, ruled it not malware and removed its detection. SecureAge flagged Setup in the last scan. | Report Setup to SecureAge; scan each new release. |
 | Sign-in entry [ISSUE-065](#issue-065) | Defender quarantined the 0.6.0 desktop for its startup behaviour. 0.6.3 no longer rewrites its sign-in entry or names Explorer as its parent. | Sign the packages; read Microsoft's verdict on the submitted file. |
 | Screen sharing [ISSUE-063](#issue-063) | Whole-system capture reproduced a second copy. **Direct** on a Listening output (0.6.3) suppressed that path on one device and removed the double in one Discord whole-screen share. | Check a source routed through the virtual input, and a recorder. |
 | Automatic updates [ISSUE-007](#issue-007) | Discovery, signature checks and Setup upgrades are tested separately. The whole update has not been run from inside an installed app. | Update an installed 0.7.0 to the next release from Settings, first on a separate Windows installation. |
@@ -25,9 +25,9 @@ Use stable issue IDs when adding evidence. A version beside a fix identifies the
 
 <a id="issue-074"></a>
 
-### ISSUE-074 · Microsoft's engine on VirusTotal flagged the standalone EXE
+### ISSUE-074 · VirusTotal engines flagged the packages
 
-**Seen on VirusTotal · 31 December 2026. Cause unknown; judged a false positive.** The published packages were scanned after their hashes were checked against `SHA256SUMS.txt`.
+**Seen on VirusTotal · 31 December 2026. Microsoft removed its detection of the 0.7.1 standalone EXE on 1 January 2027; SecureAge's on Setup is open.** The published packages were scanned after their hashes were checked against `SHA256SUMS.txt`.
 
 | File | 0.7.0 | 0.7.1 | Engine and name |
 | --- | --- | --- | --- |
@@ -46,7 +46,9 @@ The expected result is that neither package is flagged.
 
 **Changed for 0.7.1.** The symbol table is gone and every program now names GRNFLD, and `scripts/build-rust-release.ps1` refuses an executable with a symbol table or another company name. The 0.7.1 standalone EXE received the same verdict, so these two differences were not the cause on their own. Holding the engine, being unsigned and being a new, rarely seen file remain possible. None has been tested.
 
-**Still open.** Neither file has been reported to Microsoft, which needs the maintainer's account. The packages are unsigned, as in [ISSUE-065](#issue-065).
+**Microsoft's review.** The 0.7.1 standalone EXE was reported to Microsoft as an incorrect detection. Microsoft ruled it "Not malware" and removed the detection. On 1 January 2027 a new [VirusTotal scan](https://www.virustotal.com/gui/file/d11ee3b32a33965379834710805621795277a114597af8fb664ccce0aa05fe82) showed 0 of 70 engines flagging it, and a rescan by Microsoft found nothing with either its cloud protection or its Defender definitions. The ruling covers that exact file. The 0.7.0 file was not submitted, and a later version could be flagged again.
+
+**Still open.** SecureAge flagged 0.7.1 [Setup](https://www.virustotal.com/gui/file/4b7a7f7286ea968da7c89edb6312ffaaa406d64a9c2f71833a4f2d029206693d) in the 31 December scan and gave no name. The cause of either detection is unknown. The packages are unsigned, as in [ISSUE-065](#issue-065).
 
 <a id="issue-073"></a>
 

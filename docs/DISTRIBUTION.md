@@ -135,6 +135,16 @@ describes signing and signature verification. Recompute archive checksums after
 signing or changing package contents. Signing is separate from dependency
 licensing and from the still-incomplete hardware qualification.
 
+Scan the Setup and standalone EXE of every release on
+[VirusTotal](https://www.virustotal.com/) once its downloads are public. Uploads
+are shared with security companies, so do not upload unreleased builds without
+the maintainer's agreement. Link both reports from the release notes; the website's
+scan links follow the hashes GitHub publishes. Report a mistaken detection to the
+company that made it, such as through
+[Microsoft's submission page](https://www.microsoft.com/en-us/wdsi/filesubmission)
+or [SecureAge's contact page](https://www.secureage.com/contact-us), and record the
+result in [ISSUE-074](KNOWN_ISSUES.md#issue-074).
+
 When changing a dependency version, model, runtime or font, refresh its full
 licence, per-file copyright notices and upstream provenance at the same time.
 Rebuild the final package and inspect its notice files. For libsamplerate and
