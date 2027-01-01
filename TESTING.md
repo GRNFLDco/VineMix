@@ -15,6 +15,23 @@ Hardware, installed upgrade and listening checks need separate evidence.
 Results for a release are added here once its published downloads have been
 checked.
 
+For 0.7.2, all 609 qualifying Rust tests passed on the release commit `8122e6d`,
+with 20 expected ignores across 32 suites, and so did the lint gate, the parity
+comparisons and the
+[Windows checks on GitHub](https://github.com/GRNFLDco/VineMix/actions/runs/53101821573).
+There are fewer tests than in 0.7.1 because the old updater and its tests are gone.
+The released Setup passed all 203 installer checks, including an update that waits
+for the running copy and opens it again. It upgraded a published 0.7.1 Setup
+installation in an isolated folder: all 24 payload files matched the build and the
+upgraded app passed its smoke check. It also replaced an installed 0.7.1 in daily
+use; see [ISSUE-075](docs/KNOWN_ISSUES.md#issue-075).
+
+After publication on 1 January 2027, the 0.7.2 downloads matched the staged files
+by SHA-256. The update code found 0.7.2 and verified its signature when given
+version 0.7.1, and reported 0.7.2 as up to date. The 0.7.1 update code refused
+0.7.2, as intended. A complete update from inside 0.7.2 needs a later release.
+VirusTotal results are in [ISSUE-074](docs/KNOWN_ISSUES.md#issue-074).
+
 For 0.7.1, all 629 qualifying Rust tests passed on the release commit `815a130`,
 with 22 expected ignores across 32 suites, and so did the lint gate, the parity
 comparisons, the 0.5 update-record cross-check and the

@@ -6,7 +6,7 @@ Reviewed 1 January 2027 for 0.7.2, which keeps the audio code of 0.6.3. The desk
 
 | Area | Current evidence | Next check |
 | --- | --- | --- |
-| Updates and Microsoft Defender [ISSUE-075](#issue-075) | Defender quarantined VineMix 0.7.0 during an in-app update. 0.7.2 updates without the program that set it off. | Update an installed 0.7.2 to the next release from Settings. |
+| Updates and Microsoft Defender [ISSUE-075](#issue-075) | Defender quarantined VineMix 0.7.0 during an in-app update. 0.7.2 updates without the program that set it off, and its Setup step ran without a detection on that computer. | Update an installed 0.7.2 to the next release from Settings. |
 | Antivirus detections [ISSUE-074](#issue-074) | Up to three of 70 engines flag some VineMix files, and the verdict changes between builds of the same code. | Report each release's flagged files to the vendors; sign the programs. |
 | Sign-in entry [ISSUE-065](#issue-065) | Defender quarantined the 0.6.0 desktop for its startup behaviour. 0.6.3 no longer rewrites its sign-in entry or names Explorer as its parent. | Sign the packages; read Microsoft's verdict on the submitted file. |
 | Screen sharing [ISSUE-063](#issue-063) | Whole-system capture reproduced a second copy. **Direct** on a Listening output (0.6.3) suppressed that path on one device and removed the double in one Discord whole-screen share. | Check a source routed through the virtual input, and a recorder. |
@@ -40,6 +40,8 @@ Use stable issue IDs when adding evidence. A version beside a fix identifies the
 - No update record can keep VineMix from starting. If an update did not finish, VineMix opens and says so once.
 - Setup removes a sign-in entry left by an interrupted older update.
 - 0.7.2 publishes its update file under a new name, so 0.7.1 and earlier do not offer it and do not run their old updater. They report that the newer release has no update file they can use.
+
+**Checked.** On 1 January 2027 the release Setup was started on the affected computer with the updater's own options while 0.7.1 was open. It waited, installed 0.7.2 and opened it again about three seconds after 0.7.1 closed. Settings, sign-in entry and shortcut were unchanged and Defender reported nothing. The download step inside VineMix was not part of that check: the first complete update from **Settings** needs the release after 0.7.2.
 
 **Given up.** The old updater kept a backup of the program and restored it when the new version failed its checks. 0.7.2 does not. If Setup fails, run it again. The standalone EXE keeps the old file beside the new one until the new one has started properly.
 
@@ -88,7 +90,9 @@ The expected result is that neither package is flagged.
 - **Removing the Setup helper did not clear Setup.** SecureAge still flags it.
 - Defender on the maintainer's computer found nothing in any of these files.
 
-**Still open.** SecureAge flagged 0.7.1 [Setup](https://www.virustotal.com/gui/file/4b7a7f7286ea968da7c89edb6312ffaaa406d64a9c2f71833a4f2d029206693d) in the 31 December scan and gave no name. Nothing found in the files explains these detections. What remains is that the programs are unsigned, as in [ISSUE-065](#issue-065), and new to the engines. A publisher signature and reports to each vendor are the remedies left.
+**The published 0.7.2.** Scanned on 1 January 2027, soon after release: no engine flagged the [standalone EXE](https://www.virustotal.com/gui/file/c7870b5195fcd6c7f4f541eaf786b875cb70666d6322ea7241b34a5f305a27ca). Only SecureAge flagged [Setup](https://www.virustotal.com/gui/file/5df511e448bf3b4e407a89a26a9f02631a68c28adde607f02fd19c5d65372da4), with no name. Both could change, because the verdicts vary as described above.
+
+**Still open.** SecureAge also flagged 0.7.1 [Setup](https://www.virustotal.com/gui/file/4b7a7f7286ea968da7c89edb6312ffaaa406d64a9c2f71833a4f2d029206693d) in the 31 December scan and gave no name. Nothing found in the files explains these detections. What remains is that the programs are unsigned, as in [ISSUE-065](#issue-065), and new to the engines. A publisher signature and reports to each vendor are the remedies left.
 
 <a id="issue-073"></a>
 
