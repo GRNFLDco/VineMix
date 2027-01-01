@@ -15,10 +15,8 @@ concurrency:
 
 jobs:
   # The Rust application: pinned toolchain and target, lint gate, every test
-  # suite against its expected counts, the C/C++ parity oracle and the update
-  # record cross-check with the 0.5 serializer (scripts/verify-rust.ps1), then
-  # the .NET release-signing core and the 0.5 update worker it stays
-  # compatible with.
+  # suite against its expected counts and the C/C++ parity oracle
+  # (scripts/verify-rust.ps1), then the .NET release-signing core.
   # Nothing may be skipped here: missing reference sources fail the build and
   # an unaccounted ignored test fails the run.
   rust:

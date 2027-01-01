@@ -67,7 +67,9 @@ jobs:
           $null = $expected.Add('VineMix-' + $version + '-Setup-x64.exe')
           $null = $expected.Add('VineMix-' + $version + '-Standalone-x64.exe')
           if ($version -ne '0.3.0-beta.1') {
-            $null = $expected.Add('VineMix-' + $version + '-Update-v2.json')
+            # 0.7.2 renamed the signed update file.
+            $updateFile = if ([version]($version -split '-')[0] -ge [version]'0.7.2') { '-Update-v2.json' } else { '-Updates.json' }
+            $null = $expected.Add('VineMix-' + $version + $updateFile)
           }
           $sourceName = 'VineMix-' + $version + '-Source.zip'
           if (Test-Path -LiteralPath (Join-Path $directory $sourceName)) {
