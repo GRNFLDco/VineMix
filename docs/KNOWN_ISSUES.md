@@ -1,15 +1,16 @@
 # VineMix known issues
 
-Reviewed 31 December 2026 for 0.7.1, which keeps the audio code of 0.6.3. The desktop, audio engine and Setup helper use Rust. The pre-0.6 C#/WPF and C++ records describe earlier releases, parity tests and upgrades from those versions. [Release history](../CHANGELOG.md) · [Rust architecture](RUST_BUILD.md) · [Release qualification](../TESTING.md)
+Reviewed 1 January 2027 for 0.7.2, which keeps the audio code of 0.6.3. The desktop and audio engine use Rust. The pre-0.6 C#/WPF and C++ records describe earlier releases, parity tests and upgrades from those versions. [Release history](../CHANGELOG.md) · [Rust architecture](RUST_BUILD.md) · [Release qualification](../TESTING.md)
 
 ## What still needs attention
 
 | Area | Current evidence | Next check |
 | --- | --- | --- |
-| VirusTotal detections [ISSUE-074](#issue-074) | Microsoft reviewed the 0.7.1 standalone EXE, ruled it not malware and removed its detection. SecureAge flagged Setup in the last scan. | Report Setup to SecureAge; scan each new release. |
+| Updates and Microsoft Defender [ISSUE-075](#issue-075) | Defender quarantined VineMix 0.7.0 during an in-app update. 0.7.2 updates without the program that set it off. | Update an installed 0.7.2 to the next release from Settings. |
+| Antivirus detections [ISSUE-074](#issue-074) | Microsoft's model flags VineMix's own programs, not only the packages. | Scan every program of each release and report what is flagged. |
 | Sign-in entry [ISSUE-065](#issue-065) | Defender quarantined the 0.6.0 desktop for its startup behaviour. 0.6.3 no longer rewrites its sign-in entry or names Explorer as its parent. | Sign the packages; read Microsoft's verdict on the submitted file. |
 | Screen sharing [ISSUE-063](#issue-063) | Whole-system capture reproduced a second copy. **Direct** on a Listening output (0.6.3) suppressed that path on one device and removed the double in one Discord whole-screen share. | Check a source routed through the virtual input, and a recorder. |
-| Automatic updates [ISSUE-007](#issue-007) | Discovery, signature checks and Setup upgrades are tested separately. The whole update has not been run from inside an installed app. | Update an installed 0.7.0 to the next release from Settings, first on a separate Windows installation. |
+| Automatic updates [ISSUE-007](#issue-007) | Discovery and signature checks are tested. The 0.7.2 updater replaces the one that ISSUE-075 describes. | Same as ISSUE-075. |
 | Virtual output clipping [ISSUE-072](#issue-072) | Clipped blocks were logged on a voice chain that has no Limiter. None were logged in the two days after a Limiter was added last. | Watch a longer period. |
 | High contrast [ISSUE-067](#issue-067) | Implemented and checked in preview palettes. | Check with each Windows contrast theme switched on. |
 | Setup [ISSUE-062](#issue-062) | Restoring the missing installer record passed the ownership check on the affected installation. | Verify a complete update on that installation. |
@@ -22,6 +23,27 @@ Reviewed 31 December 2026 for 0.7.1, which keeps the audio code of 0.6.3. The de
 Use stable issue IDs when adding evidence. A version beside a fix identifies the release containing the change. Each entry records the extent of the check.
 
 ## Open investigations and operating limits
+
+<a id="issue-075"></a>
+
+### ISSUE-075 · An in-app update was quarantined and left VineMix unable to start
+
+**Happened on the maintainer's computer · 1 January 2027. Changed in 0.7.2.** An installed 0.7.0 was updated to 0.7.1 from **Settings**. Microsoft Defender stopped it part-way with `Trojan:Script/Wacatac.C!ml`. It quarantined the updater's `worker.exe` and `VineMix.exe`, and removed VineMix's shortcuts, sign-in entry and uninstall entry. The workspace and settings were not touched.
+
+**What set it off.** Both files were the same program. The updater in 0.5 to 0.7.1 copied VineMix into its data folder as `worker.exe`, ran the copy and gave it a one-time sign-in entry so that it could resume after a restart. Malware often does the same. Defender's record names no rule, so this is the likely cause and not a confirmed one. Microsoft's model also flags VineMix's programs when nothing is running: see [ISSUE-074](#issue-074).
+
+**Why VineMix would not start afterwards.** The unfinished update stayed on record. Every start found it, showed a message and closed, and installing VineMix again did not clear it.
+
+**Changed in 0.7.2.**
+
+- The installed app starts the downloaded Setup itself. Setup shows its progress, waits for VineMix to close and opens it again. The standalone EXE puts the new file in place under the same name. No copy of VineMix runs from another folder, and nothing is added to sign-in.
+- No update record can keep VineMix from starting. If an update did not finish, VineMix opens and says so once.
+- Setup removes a sign-in entry left by an interrupted older update.
+- 0.7.2 publishes its update file under a new name, so 0.7.1 and earlier do not offer it and do not run their old updater. They report that the newer release has no update file they can use.
+
+**Given up.** The old updater kept a backup of the program and restored it when the new version failed its checks. 0.7.2 does not. If Setup fails, run it again. The standalone EXE keeps the old file beside the new one until the new one has started properly.
+
+**If this happened to you.** Download Setup from [vinemix.app](https://vinemix.app/#download) and install it in the same folder. Your workspace is in `%LOCALAPPDATA%\VineMix` and is kept. You do not need to restore anything from quarantine.
 
 <a id="issue-074"></a>
 
@@ -47,6 +69,10 @@ The expected result is that neither package is flagged.
 **Changed for 0.7.1.** The symbol table is gone and every program now names GRNFLD, and `scripts/build-rust-release.ps1` refuses an executable with a symbol table or another company name. The 0.7.1 standalone EXE received the same verdict, so these two differences were not the cause on their own. Holding the engine, being unsigned and being a new, rarely seen file remain possible. None has been tested.
 
 **Microsoft's review.** The 0.7.1 standalone EXE was reported to Microsoft as an incorrect detection. Microsoft ruled it "Not malware" and removed the detection. On 1 January 2027 a new [VirusTotal scan](https://www.virustotal.com/gui/file/d11ee3b32a33965379834710805621795277a114597af8fb664ccce0aa05fe82) showed 0 of 70 engines flagging it, and a rescan by Microsoft found nothing with either its cloud protection or its Defender definitions. The ruling covers that exact file. The 0.7.0 file was not submitted, and a later version could be flagged again.
+
+**The programs inside.** On 1 January 2027 the installed programs were looked up one by one. Microsoft's model flagged `VineMix.exe` of 0.7.0 and 0.7.1, the 0.7.1 engine and the 0.7.1 Setup helper. CrowdStrike flagged the engine with 60% confidence. Engines built on BitDefender's flagged the 0.7.0 `VineMix.exe`, but not the 0.7.1 one, which has no symbol table. The Setup helper only read driver and process lists, so the verdicts do not depend on the updater.
+
+**Changed for 0.7.2.** SecureAge flagged the Setup helper as well as Setup, which carries it. The helper is gone: the audio engine now does its checks. The old updater is gone too, see [ISSUE-075](#issue-075).
 
 **Still open.** SecureAge flagged 0.7.1 [Setup](https://www.virustotal.com/gui/file/4b7a7f7286ea968da7c89edb6312ffaaa406d64a9c2f71833a4f2d029206693d) in the 31 December scan and gave no name. The cause of either detection is unknown. The packages are unsigned, as in [ISSUE-065](#issue-065).
 

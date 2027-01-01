@@ -15,11 +15,11 @@ fn painted_bounds() -> Rect {
         let Ok(image) = egui_extras::image::load_svg_bytes_with_size(SVG, egui::SizeHint::Width(2460), &Default::default()) else {
             return Rect::from_min_size(Pos2::ZERO, CANVAS);
         };
-        let [width, height] = image.size;
+        let [width, height] = image.resolution();
         let (mut min_x, mut min_y, mut max_x, mut max_y) = (width, height, 0usize, 0usize);
         for y in 0..height {
             for x in 0..width {
-                if image.pixels[y * width + x].a() > 8 {
+                if image.pixels()[y * width + x].a() > 8 {
                     min_x = min_x.min(x);
                     min_y = min_y.min(y);
                     max_x = max_x.max(x + 1);
@@ -73,7 +73,7 @@ impl Wordmark {
         if !current {
             let width = (CANVAS.x * density).round().max(1.0) as u32;
             if let Ok(full) = egui_extras::image::load_svg_bytes_with_size(SVG, egui::SizeHint::Width(width), &Default::default()) {
-                let [full_width, full_height] = full.size;
+                let [full_width, full_height] = full.resolution();
                 let factor = full_width as f32 / CANVAS.x;
                 let x0 = ((bounds.left() * factor).floor() as usize).min(full_width);
                 let y0 = ((bounds.top() * factor).floor() as usize).min(full_height);
@@ -81,7 +81,7 @@ impl Wordmark {
                 let y1 = ((bounds.bottom() * factor).ceil() as usize).clamp(y0 + 1, full_height);
                 let mut pixels = Vec::with_capacity((x1 - x0) * (y1 - y0));
                 for y in y0..y1 {
-                    pixels.extend_from_slice(&full.pixels[y * full_width + x0..y * full_width + x1]);
+                    pixels.extend_from_slice(&full.pixels()[y * full_width + x0..y * full_width + x1]);
                 }
                 let cropped = ColorImage::new([x1 - x0, y1 - y0], pixels);
                 let texture = ui.ctx().load_texture("vinemix-wordmark", cropped, egui::TextureOptions::LINEAR);
@@ -93,7 +93,7 @@ impl Wordmark {
         // Snap to whole pixels so the raster maps 1:1 onto the display.
         let min = rect.center() - size / 2.0;
         let min = Pos2::new((min.x * pixels_per_point).round() / pixels_per_point, (min.y * pixels_per_point).round() / pixels_per_point);
-        let [w, h] = texture.size();
+        let [w, h] = texture.resolution();
         let painted = Rect::from_min_size(min, Vec2::new(w as f32, h as f32) / pixels_per_point);
         ui.painter().image(texture.id(), painted, Rect::from_min_max(Pos2::ZERO, Pos2::new(1.0, 1.0)), ink);
     }

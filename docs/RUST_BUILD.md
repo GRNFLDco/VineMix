@@ -1,6 +1,6 @@
 # Building and verifying VineMix
 
-VineMix uses Rust for the Windows desktop, engine and Setup helper. Since
+VineMix uses Rust for the Windows desktop and engine. Since
 0.6.3 the Rust application is the only one this repository builds. The retired
 0.5 C++ graph processor, kept in `crates/vinemix-oracle/reference/`, remains the
 behavioural reference for parity tests. The .NET projects in `dotnet/` sign
@@ -17,10 +17,10 @@ application. [Known issues](KNOWN_ISSUES.md) records observed behaviour.
 | `vinemix-denoise`, `vinemix-resample` | Rust translations of the pinned RNNoise and libsamplerate sources |
 | `vinemix-wasapi` | Windows audio devices, process capture, device catalog |
 | `vinemix-engine` | `VineMix.Engine.exe`: mixer thread, configuration store, control pipe |
-| `vinemix-ui` | `VineMix.exe`: the egui desktop, update client and worker |
+| `vinemix-ui` | `VineMix.exe`: the egui desktop, update client |
 | `vinemix-update` | Update manifest verification and HTTP transport |
 | `vinemix-platform` | Release metadata and Windows paths |
-| `vinemix-setup-helper` | Setup detection helper |
+| `vinemix-setup-detection` | the read-only checks Setup runs through the engine |
 | `vinemix-oracle` | Test only: the unmodified 0.5 C/C++ DSP, compiled as a parity reference |
 | `vinemix-ipc` | Control protocol version 1: the version and the field, command and error-code names shared by the engine and the desktop |
 
@@ -154,8 +154,8 @@ cover physical devices, an installed upgrade, listening tests or assistive
 technology; those remain open in the review tracker.
 
 Continuous integration runs the same script in the `rust` job of
-`.github\workflows\verify.yml`. That job also runs the .NET signing-core and
-0.5 update-worker tests and builds both desktop packages with `-SkipInstaller`.
+`.github\workflows\verify.yml`. That job also runs the .NET signing-core tests and
+builds both desktop packages with `-SkipInstaller`.
 
 ## Release candidates
 

@@ -2,12 +2,13 @@
 
 Download the Windows Setup or standalone EXE from the
 [latest release](https://github.com/GRNFLDco/VineMix/releases/latest).
-Installed copies from 0.7.0 on update from **Settings → Check for updates**, or
-download updates automatically when **Settings → Automatically download updates**
-is on.
+Update to 0.7.2 by hand. From then on, update from **Settings → Check for
+updates**, or download updates automatically when **Settings → Automatically
+download updates** is on.
 
 | Version | Notes | Highlights |
 | --- | --- | --- |
+| **0.7.2** | [Release notes](releases/0.7.2.md) | A new way of installing updates, after Microsoft Defender quarantined the old one. A failed update cannot keep VineMix from opening. |
 | **0.7.1** | [Release notes](releases/0.7.1.md) | Smaller programs, and one company name across every file. |
 | **0.7.0** | [Release notes](releases/0.7.0.md) | A new project page, where updates now come from. |
 | **0.6.3** | [Release notes](releases/0.6.3.md) | Direct listening outputs kept out of screen shares, a light mode, automatic update downloads, RNNoise as the only denoiser and audio, update and interface fixes. |

@@ -1,7 +1,7 @@
 # VineMix Windows installer
 
 One Windows 11 x64 setup contains the VineMix desktop and engine, its read-only
-setup helper and both complete original driver packages. It requires acceptance
+setup checks and both complete original driver packages. It requires acceptance
 of [TERMS.txt](TERMS.txt); driver installation also requires consent to
 the vendor terms. This is the current free, non-commercial distribution. Future
 monetization and signing are separate release decisions.
@@ -20,7 +20,7 @@ packages fail preparation. No build step installs or runs the audio drivers.
 
 The output directory receives `VineMix-<version>-Setup-x64.exe`, the standalone
 executable, a `.sha256` file for each and the build receipt. Only the desktop,
-engine, setup helper, required notices and the package README are included;
+engine, required notices and the package README are included;
 development settings, research artifacts and build tools are excluded.
 
 ## Install and remove
@@ -57,7 +57,7 @@ remains controlled by the app. Windows Installed apps provides uninstall.
 Uninstall removes only registered app files, shortcuts and an exactly matching
 owned startup value. It preserves saved data, unknown files and both drivers.
 Uninstall refuses, changing nothing, when this copy is running, when its folder
-is unsafe to clear or when its setup helper cannot answer. It says why in a
+is unsafe to clear or when its check for running copies cannot answer. It says why in a
 message and in `/LOG`; `/SILENT` and `/VERYSILENT` write the log entry only and
 return a nonzero exit code.
 
@@ -106,7 +106,7 @@ no driver execution, no startup changes and no normal app launch. It checks:
 - A newer marked version prevents downgrade.
 - The installed production desktop passes its inert `--release-smoke` checks,
   including offline notices. Full rendering verification uses a separate build.
-- With its setup helper withheld, a silent uninstall refuses, logs the reason
+- With the engine, which does the check, withheld, a silent uninstall refuses, logs the reason
   and exits without waiting on a message.
 - A harmless fixture below the installed folder prevents uninstall; setup keeps
   the app files and registration until that fixture exits cooperatively.
@@ -114,7 +114,7 @@ no driver execution, no startup changes and no normal app launch. It checks:
 - The original mixer PIDs, executable hashes, saved JSON, startup values and
   shortcuts remain unchanged before and after.
 
-`VineMix.SetupHelper --self-test` (built from `crates/vinemix-setup-helper`) covers detection and path policies with synthetic
+`VineMix.Engine --setup-self-test` (from `crates/vinemix-setup-detection`) covers detection and path policies with synthetic
 fixtures. Real read-only detection supplements those tests. Archive preparation
 has tampering, missing-cache and unsafe-path tests. Full evidence is retained
 under `artifacts/` and summarized in [testing](../TESTING.md).

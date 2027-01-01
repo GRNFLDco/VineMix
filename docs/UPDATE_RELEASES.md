@@ -21,11 +21,10 @@ Write concise UTF-8 release notes.
 
 Each executable's textual Windows `FileVersion` must be the four-part
 `numericVersion`, matching its fixed resource fields; `ProductVersion` retains
-the semantic release version. Already-shipped update workers parse that text.
+the semantic release version.
 `build-rust-release.ps1` and `verify-installer.ps1` (through
 `assert-release-file-version.ps1`) enforce this contract on actual binaries;
-regression fixtures run with `test-release-file-version.ps1`. A valid manifest/signature or matching `--version`
-output alone does not establish updater compatibility.
+regression fixtures run with `test-release-file-version.ps1`.
 
 Use PowerShell 7.3 or later:
 
@@ -52,7 +51,9 @@ Preparation checks package names, embedded product/version metadata, receipt
 lengths/hashes, matching source snapshots, and current checkout identity. It
 copies the two verified packages into a fresh output directory and creates
 `VineMix-<version>-Update-v2.json` with an RSA-PSS/SHA-256 signature over the exact
-UTF-8 manifest bytes, stored as Base64 in the envelope. The actual updater parser verifies that envelope.
+UTF-8 manifest bytes, stored as Base64 in the envelope. Versions up to 0.7.1 look
+for `-Updates.json` instead and do not find these releases, on purpose: see
+[ISSUE-075](KNOWN_ISSUES.md#issue-075). The actual updater parser verifies that envelope.
 The fourth output, `preparation-receipt.json`, contains sanitized local provenance;
 it is not a release asset. A source change during preparation invalidates the
 output metadata, and the candidates must be rebuilt.
@@ -62,7 +63,7 @@ source ZIP and `SHA256SUMS.txt` together on the same `v<version>` release.
 Checksums must cover the two executables, signed update metadata and source ZIP. Mark prereleases consistently with their semantic version. Upload and
 publication are separate release operations. Review archive contents, notices,
 metadata and privacy before distribution, then verify public discovery/download
-and the complete update/rollback flow on isolated installations.
+and the complete update on isolated installations.
 
 These manifest signatures authenticate package hashes for VineMix. They do not
 claim a Windows Authenticode certificate, SmartScreen reputation, or completion
@@ -75,9 +76,8 @@ Test the update from the previous published release to the new one, using the
 unmodified packages from GitHub. Open **Settings → Check for updates** in the older version, once with Setup and
 once with the standalone EXE. This can only be done after the new release is
 published, because the updater reads published releases. The first release this
-applies to is the one after 0.7.0. Do not relabel existing files, bypass version
-checks or publish a dummy version to get a passing result. Signed metadata
-verification and isolated worker tests remain separate evidence.
+applies to is the one after 0.7.2. Do not relabel existing files, bypass version
+checks or publish a dummy version to get a passing result.
 
 Use an authorized separate Windows account or machine, with no personal workspace.
 `--settings` alone leaves the updater storage, uninstall registration and session
@@ -99,21 +99,16 @@ outcome:
    shutdown, unchanged drivers and startup preference, and exactly one replacement
    session. For Setup, check the existing directory and owned uninstall entry;
    for standalone, check that the original launcher path now has the new bytes.
-4. Confirm the candidate version, the same physical workspace, routing, effects,
-   assignments, positions, camera and preferences. Editing must resume only after
-   candidate health commits. Check advancing engine frames and actual audio;
-   an inert smoke result or a surviving process is insufficient. Quit and reopen
-   again using the original shortcut or launcher.
-5. On fresh disposable copies, exercise failed candidate health and interrupted
-   handoffs at the supported journal checkpoints. Verify safe rollback reopens
-   the exact previous bytes, newer settings remain intact and no process is killed.
-   An ambiguous installed-Setup postimage must preserve its backup and request
-   manual repair instead of overwriting unfamiliar files. Preserve the observed
-   journals and actual failure evidence; do not simulate success by writing health
-   markers from a fixture.
+4. Confirm the new version, the same physical workspace, routing, effects,
+   assignments, positions, camera and preferences. Check advancing engine frames
+   and actual audio. Quit and reopen using the original shortcut or launcher.
+5. On fresh disposable copies, interrupt an update: close Setup, end it, and
+   restart Windows while it runs. VineMix must open each time, say once that the
+   update did not finish if the version is still the old one, and keep the
+   workspace.
 
-Leave each unperformed branch pending. The delivered updater's installed and
-standalone success, rollback and interruption cases must be reported separately.
+Leave each unperformed branch pending. Report the installed, standalone and interrupted
+cases separately.
 Physical resize, headset, clean-machine and sustained-use checks have their own
 scope and are not established by this procedure.
 

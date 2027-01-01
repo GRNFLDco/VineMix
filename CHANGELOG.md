@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.7.2
+
+- Updates are installed by Setup, started from VineMix. The old updater ran a second copy of VineMix in the background, and Microsoft Defender quarantined both during an update. Update to 0.7.2 by hand from every earlier version.
+- An update that did not finish no longer keeps VineMix from opening.
+- Setup no longer carries a separate helper program.
+- The interface and Windows libraries are up to date.
+- See the [0.7.2 release notes](docs/releases/0.7.2.md).
+
 ## 0.7.1
 
 - The programs are smaller. They no longer carry a table of internal function names that nothing uses.

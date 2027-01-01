@@ -306,11 +306,11 @@ fn chunk(out: &mut Vec<u8>, kind: &[u8; 4], data: &[u8]) {
 
 /// A minimal RGBA PNG writer (zlib stored blocks).
 fn write_png(path: &Path, image: &egui::ColorImage) -> std::io::Result<()> {
-    let [width, height] = image.size;
+    let [width, height] = image.resolution();
     let mut raw = Vec::with_capacity((width * 4 + 1) * height);
     for row in 0..height {
         raw.push(0);
-        for pixel in &image.pixels[row * width..(row + 1) * width] {
+        for pixel in &image.pixels()[row * width..(row + 1) * width] {
             let [r, g, b, a] = pixel.to_srgba_unmultiplied();
             raw.extend_from_slice(&[r, g, b, a]);
         }

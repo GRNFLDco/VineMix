@@ -119,13 +119,13 @@ including commercial applications, with its distribution conditions. The tool's
 commercial purchase request is distinct from that published permission grant.
 The pinned signed compiler is prepared in project-local portable mode; it is
 not part of the application's runtime. Its licence is retained in SetupSupport.
-The setup helper is a Rust executable (`crates/vinemix-setup-helper`) covered
+The Setup checks are part of the audio engine (`crates/vinemix-setup-detection`) covered
 by the same notices as the application.
 
 ## Dependency changes and release checks
 
 The current development executables are unsigned: Authenticode inspection of
-the development desktop and engine reports `NotSigned`. The beta app, helper,
+the development desktop and engine reports `NotSigned`. The app,
 standalone launcher and Setup remain unsigned until exact-artifact inspection
 records otherwise. A publisher
 who wants a verified signing identity must sign and timestamp the final

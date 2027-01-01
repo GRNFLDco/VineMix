@@ -76,7 +76,7 @@ menu to stop it.
 
 ## Compatibility
 
-VineMix 0.6 builds its desktop interface, audio engine and Setup helper from Rust. Setup and standalone use
+VineMix 0.6 builds its desktop interface and audio engine from Rust. Setup and standalone use
 the existing VineMix workspace. For upgrade and rollback behavior see
 [installation and updates](docs/INSTALLATION_AND_UPDATES.md). Each published
 release provides checksums and signed update metadata.

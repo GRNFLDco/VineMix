@@ -325,7 +325,7 @@ fn apply(ctx: &egui::Context) {
         visuals.popup_shadow = popup_shadow();
         visuals.extreme_bg_color = well();
         visuals.faint_bg_color = panel();
-        visuals.code_bg_color = well();
+        visuals.code.bg_color = well();
         visuals.selection.bg_fill = accent().gamma_multiply(0.35);
         visuals.selection.stroke = egui::Stroke::new(1.0, focus());
         visuals.hyperlink_color = accent();

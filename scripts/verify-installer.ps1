@@ -148,14 +148,16 @@ function Quote-Argument([string]$Value) {
     if ($Value.Contains('"') -or $Value.Contains("`r") -or $Value.Contains("`n")) { throw 'Unexpected quote or newline in an installer argument.' }
     '"' + $Value + '"'
 }
-function Invoke-Setup([string]$Name, [bool]$AcceptTerms, [string]$DriverSelection = 'none') {
+function Invoke-Setup([string]$Name, [bool]$AcceptTerms, [string]$DriverSelection = 'none', [string]$Extra = '', [scriptblock]$WhileRunning = $null) {
     $log = Join-Path $evidence ($Name + '.log')
     $arguments = @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/SP-', '/TESTMODE=1', ('/DRIVERS=' + $DriverSelection), '/NOICONS', '/TASKS=""',
         ('/DIR=' + (Quote-Argument $target)), ('/LOG=' + (Quote-Argument $log)))
     if ($AcceptTerms) { $arguments += '/ACCEPTTERMS=1' }
+    if ($Extra) { $arguments += $Extra }
     $timer = [Diagnostics.Stopwatch]::StartNew()
     $process = Start-Process -FilePath $installer -ArgumentList ($arguments -join ' ') -WindowStyle Hidden -PassThru
     try {
+        if ($WhileRunning) { & $WhileRunning $process }
         # A hung setup is retained for diagnosis; never kill a parent or live mixer.
         if (-not $process.WaitForExit(180000)) { throw "Installer exceeded its deadline: $Name (PID $($process.Id))." }
         $code = $process.ExitCode
@@ -382,6 +384,39 @@ try {
             Require ((File-Hash (Join-Path $payloadDirectory $name)) -ieq (File-Hash (Join-Path $project $name))) "Installed distribution text matches the authoritative $name."
         }
     }
+
+    # An update from inside VineMix: Setup starts while the old copy is still
+    # closing, waits for it and then opens the installed copy again.
+    $updateDirectory = [IO.Path]::GetFullPath((Join-Path $target 'update-fixture'))
+    Require (Is-Within $updateDirectory $evidence) 'The update process fixture remains inside this test destination.'
+    $null = New-Item -ItemType Directory -Path $updateDirectory
+    $updateFixture = Join-Path $updateDirectory 'VineMix.exe'
+    Copy-Item -LiteralPath $fixtureBuild -Destination $updateFixture
+    $updateEventName = 'Local\VineMix.InstallerVerification.' + [Guid]::NewGuid().ToString('N')
+    $updateEvent = [Threading.EventWaitHandle]::new($false, [Threading.EventResetMode]::ManualReset, $updateEventName)
+    $updateProcess = $null
+    try {
+        $updateProcess = Start-Process -FilePath $updateFixture -ArgumentList (Quote-Argument $updateEventName) -WindowStyle Hidden -PassThru
+        $updateCode = Invoke-Setup 'update-waits' $true -Extra '/UPDATE=1' -WhileRunning {
+            param($setup)
+            Start-Sleep -Seconds 4
+            Require (-not $setup.HasExited) 'An update waits while the old copy is still running.'
+            Require (-not $updateProcess.HasExited) 'An update never closes the running copy itself.'
+            $null = $updateEvent.Set()
+        }
+        Require ($updateCode -eq 0) 'The update installs once the old copy has closed.'
+        Require-LogMarker 'update-waits' 'UPDATE_REOPEN:' 'The update opens the installed copy again.'
+        Require ((File-Hash (Join-Path $target 'VineMix.exe')) -ceq (File-Hash (Join-Path $package 'VineMix.exe'))) 'The updated desktop matches the package.'
+    } finally {
+        $null = $updateEvent.Set()
+        if ($updateProcess) {
+            if (-not $updateProcess.WaitForExit(5000)) { throw "The isolated update fixture did not exit (PID $($updateProcess.Id))." }
+            $updateProcess.Dispose()
+        }
+        $updateEvent.Dispose()
+    }
+    Remove-Item -LiteralPath $updateFixture
+    Remove-Item -LiteralPath $updateDirectory
 
     $uninstaller = $uninstallers[0].FullName
     # Without the engine, which does the check, the uninstaller cannot look for a running copy. It must

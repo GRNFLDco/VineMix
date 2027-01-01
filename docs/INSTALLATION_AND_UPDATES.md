@@ -93,7 +93,7 @@ preferences, backups, logs and shared drivers. Unknown user files are not owned
 by the installer. Start-at-login is an app preference and should only be removed
 when its value belongs to the removed copy.
 
-The current app, helper and Setup are not Windows Authenticode signed. Verified
+The current app, engine and Setup are not Windows Authenticode signed. Verified
 vendor driver signatures do not sign or certify VineMix. Signing, package
 checksums, clean-machine installation and audible reliability are separate
 qualification checks. Follow only checksums supplied for the exact beta file;
@@ -139,28 +139,35 @@ workspace startup. Reopening an existing desktop from the tray returns directly
 to the mixer. A slow update service leaves audio startup free to proceed.
 
 **Download update** verifies signed release metadata and the exact package hash
-while the current session remains available. **Install and restart** first saves
-pending edits and confirms the physical workspace, then stops the verified
-engine cooperatively. The worker retains recovery files, installs the matching
-format and reopens the saved workspace. Audio pauses during installation.
+while the current session remains available. **Install and restart** then:
 
-A successful restart requires the expected version, workspace identity and
-advancing engine frames. A safe rollback reopens the previous application;
-ambiguous or interrupted replacement can require manual repair. The updater
-never restores an older workspace over newer data. See [worker recovery limits](UPDATE_WORKER.md).
+1. saves pending edits and confirms the workspace on disk;
+2. checks the download once more and keeps it locked against changes;
+3. stops the audio engine;
+4. starts Setup, or puts the new standalone EXE in place under the same name;
+5. closes VineMix, which opens again in the new version.
 
-Old update files are tidied after an ordinary start, once the engine is
-connected. The most recent finished update is always kept, and other finished
-updates for 30 days, under `%LOCALAPPDATA%\VineMix\updates`. Downloads that no
-restart offer points to go after a day. The standalone build's runtime caches
-of other releases go once nothing has started from them for 30 days. An
-unfinished update, one that needs manual repair, and anything in use is never
-removed.
+Setup shows its progress and installs into the same folder. It does not change
+drivers, shortcuts or sign-in settings. Audio pauses until VineMix is open again.
+
+If an update does not finish, VineMix opens in the version you have and says so.
+Your workspace is not part of the update. Try again, or download the package and
+install it by hand. For the standalone EXE, the version you had stays beside the
+new one as `<name>.previous.exe` until the new one has connected to its engine.
+
+VineMix 0.7.1 and earlier updated through a second program that Microsoft
+Defender can quarantine together with VineMix. They do not offer 0.7.2 or later:
+update those by hand once. See [ISSUE-075](KNOWN_ISSUES.md#issue-075).
+
+Downloads that no restart offer points to are removed after a day. Records of
+finished updates from 0.7.1 and earlier go after 30 days, except the most recent
+one. An unfinished one is kept, because it can hold a backup of your workspace:
+they are under `%LOCALAPPDATA%\VineMix\updates`. The standalone build's runtime
+caches of other releases go once nothing has started from them for 30 days.
 
 The project signature authenticates update metadata and package hashes; it is
 separate from Windows Authenticode signing. If the update service is unavailable,
 retry later or use the matching GitHub release for a manual update. The client
 never contains a repository credential.
 
-[Release testing](../TESTING.md) describes the checks for each distribution. Component fixtures do not prove the complete delivered upgrade and
-rollback flow.
+[Release testing](../TESTING.md) describes the checks for each distribution.
